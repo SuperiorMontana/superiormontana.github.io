@@ -1,0 +1,264 @@
+@font-face {
+  font-family: "Cozette";
+  src: url("montana-cozette.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.game-program {
+  --quest-ink: #19172d;
+  --quest-paper: #fff3da;
+  --quest-gold: #ffd37f;
+  background: #211e3a;
+  color: var(--quest-paper);
+  font-family: "Cozette", ui-monospace, monospace;
+}
+
+.game-program::after { opacity: .36; }
+
+.quest-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+  outline: 0;
+}
+
+.quest-cover, .quest-loading, .quest-hud, .quest-callout, .quest-dialogue, .quest-result, .game-controls {
+  position: absolute;
+  z-index: 2;
+}
+
+.quest-loading {
+  inset: auto 5.5% 7%;
+  margin: 0;
+  padding: .5em .75em;
+  width: fit-content;
+  color: #fff3da;
+  background: #211b36;
+  font-size: clamp(.72rem, 1.41cqw, 1.18rem);
+}
+
+.quest-start:disabled { visibility: hidden; }
+
+.quest-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  inset: clamp(7px, 3.8cqw, 74px) auto auto 6%;
+  max-width: 64%;
+}
+
+.game-program .quest-cover h3 {
+  color: #fff4d8;
+  font-size: clamp(1.42rem, 6.05cqw, 7rem);
+  font-weight: 700;
+  line-height: .80;
+  letter-spacing: -.032em;
+  text-shadow: max(1px, .19cqw) max(2px, .27cqw) #af584e, max(2px, .37cqw) max(3px, .53cqw) #221a39;
+  text-transform: uppercase;
+}
+
+.quest-subtitle {
+  display: block;
+  margin-block-start: .49em;
+  color: #ffd387;
+  font-size: .50em;
+  line-height: 1;
+  letter-spacing: -.019em;
+  text-shadow: max(1px, .19cqw) max(1px, .21cqw) #25192d;
+  text-transform: none;
+}
+
+.quest-button {
+  display: inline-grid;
+  place-items: center;
+  padding: .38em .80em .40em;
+  border: 1px solid #fff3c996;
+  border-radius: 2px;
+  background: var(--quest-gold);
+  color: var(--quest-ink);
+  box-shadow: 0 max(2px, .26cqw) #25203b;
+  font-size: clamp(.74rem, 1.65cqw, 1.55rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.quest-button:hover { background: #ffe4a8; }
+.quest-button:active, .quest-button[data-pressed] { translate: 0 1px; box-shadow: 0 1px #25203b; }
+.quest-button:focus-visible { outline: 2px solid #fff2ca; outline-offset: 3px; }
+.quest-start { margin-block-start: clamp(6px, 2.2cqw, 37px); min-height: clamp(24px, 3.6cqw, 55px); }
+
+.quest-help {
+  margin: clamp(4px, .9cqw, 15px) 0 0;
+  color: #f5dcca;
+  font-size: clamp(.57rem, 1.24cqw, 1.19rem);
+  text-shadow: 1px 1px #312138;
+}
+
+.game-program[data-illustrated] .quest-cover { inset: 0; max-width: none; pointer-events: none; }
+.game-program[data-illustrated] .quest-cover h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game-program[data-illustrated] .quest-start {
+  position: absolute;
+  inset: 80.75% auto auto 72.92%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  min-width: 29%;
+  min-height: max(27px, 4.65cqw);
+  pointer-events: auto;
+}
+
+.game-program[data-illustrated] .quest-start,
+.quest-restart {
+  color: #fff6da;
+  background: #23274c;
+  box-shadow: inset 0 0 0 max(1px, .19cqw) #6773a8, 0 max(2px, .26cqw) #161527;
+}
+
+.game-program[data-illustrated] .quest-start:hover,
+.quest-restart:hover { background: #333965; }
+
+.game-program[data-illustrated] .quest-help {
+  position: absolute;
+  inset: 92.1% auto auto 72.92%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: .18em .55em;
+  white-space: nowrap;
+  color: #fff3da;
+  background: #201b36d9;
+  text-shadow: none;
+  font-size: clamp(.67rem, 1.2cqw, 1.13rem);
+}
+
+.quest-hud {
+  inset: 5.3% 5.5% auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.quest-location, .quest-skill-count, .quest-health, .quest-callout {
+  padding: .32em .58em;
+  border: 1px solid #efb78d65;
+  background: #211b36ed;
+  color: #ffeac4;
+  font-size: clamp(.68rem, 1.31cqw, 1.26rem);
+  line-height: 1.1;
+  box-shadow: 0 2px #151226a0;
+}
+
+.quest-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .28em; }
+.quest-skill-count { white-space: nowrap; }
+.quest-skill-count b { color: #ffc96a; font-weight: 700; }
+.quest-health { white-space: nowrap; color: #ff8e9e; letter-spacing: .12em; }
+.game-program[data-illustrated] .quest-health-icons { display: flex; align-items: center; gap: .15em; }
+.game-program[data-illustrated] .quest-health-icons span {
+  width: clamp(10px, 1.3cqw, 20px);
+  aspect-ratio: 7 / 6;
+  background: url("sm-sprite-ui-hp.webp") center / contain no-repeat;
+  color: transparent;
+  image-rendering: pixelated;
+}
+.game-program[data-illustrated] .quest-health-icons [data-empty] {
+  background-image: url("sm-sprite-ui-hp-empty.webp");
+  filter: drop-shadow(0 0 1px #feada487);
+}
+.quest-callout { inset: auto auto 16% 50%; translate: -50%; width: max-content; max-width: 86%; margin: 0; text-align: center; }
+
+.quest-dialogue {
+  --quest-dialogue-accent: #ffd38d;
+  inset: auto 5.5% 7%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .6em;
+  min-height: 25%;
+  padding: clamp(6px, 1.4cqw, 22px) clamp(7px, 1.75cqw, 26px);
+  border: max(1px, .17cqw) solid #d6af99;
+  background: #211a35f7;
+  box-shadow: 0 max(2px, .36cqw) #100e20, inset 0 0 0 1px #5c405e;
+}
+
+.quest-dialogue[data-actor="hr"] { --quest-dialogue-accent: #f0aca5; }
+.quest-lines { align-self: center; }
+.quest-speaker { display: block; color: var(--quest-dialogue-accent); font-size: clamp(.73rem, 1.32cqw, 1.34rem); }
+.quest-line { display: grid; margin: .25em 0 0; color: #fff3db; font-size: clamp(.84rem, 2.11cqw, 2.20rem); line-height: 1.08; }
+.quest-line::before { content: attr(data-full); visibility: hidden; }
+.quest-line::before, .quest-line-text { grid-area: 1 / 1; }
+.quest-dialogue[data-typing] .quest-line-text::after {
+  content: "";
+  display: inline-block;
+  width: .25em;
+  height: .75em;
+  margin-inline-start: .16em;
+  background: var(--quest-dialogue-accent);
+}
+.quest-next { min-height: clamp(29px, 3.2cqw, 45px); }
+
+.quest-result {
+  inset: 5.7% 3.7% 6.9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.quest-result-title {
+  margin: 0;
+  color: #ffbead;
+  font-size: clamp(1.19rem, 5.0cqw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.01;
+  letter-spacing: .005em;
+  text-align: center;
+  text-shadow: 1px 0 #44213f, -1px 0 #44213f, 0 -1px #44213f, 0 max(2px, .38cqw) #44213f, 0 max(3px, .58cqw) #221a39;
+}
+
+[data-quest-state="win"] .quest-result-title { color: #fff0b0; }
+.quest-restart { min-height: clamp(24px, 3.4cqw, 51px); pointer-events: auto; }
+
+.game-controls {
+  inset: auto 5.5% 4.7%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.quest-directions, .quest-actions { display: flex; gap: clamp(4px, .65cqw, 11px); }
+.quest-key {
+  width: clamp(30px, 3.8cqw, 58px);
+  height: clamp(25px, 3.05cqw, 50px);
+  padding: 0;
+  border: 1px solid #efb78d80;
+  background: #201933eb;
+  color: #fff2d6;
+  font-size: clamp(.95rem, 2cqw, 2rem);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.quest-key:hover, .quest-key[data-pressed] { background: #46304e; }
+.quest-fire { color: #ffe193; }
+
+@media (max-width: 500px) {
+  .quest-cover { inset-block-start: 10%; }
+  .quest-hud { inset-inline: 5%; }
+  .quest-button:focus-visible { outline-offset: 1px; }
+}
