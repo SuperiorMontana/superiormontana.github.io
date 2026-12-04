@@ -11,6 +11,7 @@
   const watchTitle = document.querySelector("#watch-title");
   const description = document.querySelector(".watch-description");
   const videoCatalog = videoFeature.closest(".video-catalog");
+  const videoPage = videoCatalog.querySelector(".video-catalog-body");
   const playlistHeading = videoCatalog.querySelector("#video-playlist-title");
   const mediaTemplate = document.querySelector("#archive-browser-controls");
   const boardButtons = [...document.querySelectorAll("[data-photo-board]")];
@@ -57,20 +58,21 @@
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   }
 
-  function makeButton(className, label, action) {
+  function makeButton(className, label, action, dialog = true) {
     const button = document.createElement("button");
     button.className = className;
     button.type = "button";
     button.setAttribute("aria-label", label);
-    button.setAttribute("aria-haspopup", "dialog");
-    button.setAttribute("aria-controls", viewer.id);
+    if (dialog) button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", dialog ? viewer.id : "watch-pane");
     button.addEventListener("click", () => action(button));
     return button;
   }
 
   function makeVideoTile(video, index, featured = false) {
-    const button = makeButton(featured ? "video-tile video-tile-feature" : "video-tile", `Смотреть «${video.name}»`,
-      origin => open("video", videos, index, origin));
+    const button = featured
+      ? makeButton("video-tile video-tile-feature", `Смотреть «${video.name}» на весь экран`, origin => open("video", videos, index, origin))
+      : makeButton("video-tile", `Открыть страницу «${video.name}»`, () => selectVideo(index, true), false);
     const cover = document.createElement("span");
     cover.className = "video-cover";
     const thumbnail = new Image(video.width, video.height);
@@ -156,8 +158,9 @@
     videoCatalog.querySelector(".video-empty").hidden = Boolean(rows.length);
   }
 
-  function selectVideo(index) {
-    if (videoIndex === index) return;
+  function selectVideo(index, fromList = false) {
+    if (videoIndex === index && !fromList) return;
+    if (fromList) videoSearch.value = "";
     videoIndex = index;
     const video = videos[index];
     watchTitle.textContent = video.name;
@@ -167,6 +170,10 @@
     videoCatalog.querySelector(".archive-address").textContent = `Портфолио / Видео / ${video.name}`;
     renderRecommendations();
     crt.dispatchEvent(new CustomEvent("portfolio-video-selected", { detail: video }));
+    if (fromList) {
+      videoPage.scrollTop = 0;
+      videoFeature.firstElementChild.focus({ preventScroll: true });
+    }
   }
 
   for (const button of boardButtons) {

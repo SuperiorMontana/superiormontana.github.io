@@ -183,11 +183,12 @@
 }
 .watch-pane, .video-feature, .video-playlist { min-width: 0; }
 #watch-title {
-  margin: 0 0 clamp(4px, .68cqw, 9px);
+  margin: clamp(5px, .75cqw, 12px) 0 0;
   color: #242025;
   font-size: clamp(.88rem, 1.8cqw, 1.75rem);
   letter-spacing: -.036em;
   line-height: 1.16;
+  overflow-wrap: anywhere;
 }
 .video-tile {
   display: flex;

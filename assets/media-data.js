@@ -2,8 +2,8 @@ window.portfolioMedia = {
   "videos": [
     {
       "slug": "alisa-sanya",
-      "name": "Alisa + Sanya",
-      "description": "алиса и саня залутали весь неон. автоматам досталась роль массовки.",
+      "name": "Electroclash party promo. 2026",
+      "description": "промо для вечеринки, посвященной жанру Electroclash. хотелось показать американизированную историю в духе Грегга Араки, но без бюджета, крови и в пределах торгового центра и заправки",
       "file": "gallery-video-alisa-sanya.mp4",
       "poster": "gallery-video-alisa-sanya-night-poster.webp",
       "thumb": "gallery-video-alisa-sanya-night-thumb.webp",
@@ -13,8 +13,8 @@ window.portfolioMedia = {
     },
     {
       "slug": "nastya",
-      "name": "Настя",
-      "description": "настя в крупняке. ловим взгляд и жесты, пока свет делает своё.",
+      "name": "Electroclash party promo 2. 2026",
+      "description": "larp",
       "file": "gallery-video-nastya.mp4",
       "poster": "gallery-video-nastya-poster.webp",
       "thumb": "gallery-video-nastya-thumb.webp",
@@ -24,8 +24,8 @@ window.portfolioMedia = {
     },
     {
       "slug": "electroclash-vhs",
-      "name": "Электроклэш VHS",
-      "description": "силуэт, vhs и плёнка с характером. грязнулька на фронталку.",
+      "name": "Electroclash party promo 3. 2026",
+      "description": "всегда важно иметь рядом бро с вхс-камерой. via tg @emoexclusive. монтировал я",
       "file": "gallery-video-electroclash-vhs.mp4",
       "poster": "gallery-video-electroclash-vhs-poster.webp",
       "thumb": "gallery-video-electroclash-vhs-thumb.webp",
@@ -35,8 +35,8 @@ window.portfolioMedia = {
     },
     {
       "slug": "dristal-castle",
-      "name": "Дристал Кастле",
-      "description": "28.02 всплыло в зелёной жиже. тот самый тизер дристал кастле.",
+      "name": "Witchhouse party promo 2026",
+      "description": "Очередной тизер к вечеринке. По удачному стечению обстоятельств я оказался внешне очень похож на хача из одного известного электронного дуэта. Идея и 50% монтажа - я",
       "file": "gallery-video-dristal-castle.mp4",
       "poster": "gallery-video-dristal-castle-poster.webp",
       "thumb": "gallery-video-dristal-castle-thumb.webp",
@@ -46,8 +46,8 @@ window.portfolioMedia = {
     },
     {
       "slug": "lkjdfg",
-      "name": "lkjdfg",
-      "description": "двое у кирпича, 17 сек. название приклеилось с клавы.",
+      "name": "Дурачились",
+      "description": "У нас оставалось пара часов аренды объектива после съемки, поэтому мы заставили друзей делать просто что-нибудь. Съемка - я",
       "file": "gallery-video-lkjdfg.mp4",
       "poster": "gallery-video-lkjdfg-poster.webp",
       "thumb": "gallery-video-lkjdfg-thumb.webp",
