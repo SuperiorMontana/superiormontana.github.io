@@ -21,6 +21,9 @@
   const photoError = dialog.querySelector(".photo-error");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const assets = name => new URL(`assets/${name}`, document.baseURI).href;
+  // The Sites static host serves complete MP4s. The main domain supports byte ranges for seeking.
+  const videoHost = location.hostname === "ibra-gim-portfolio.magneticbloom128.chatgpt.site" ?
+    "https://superiormontana.ru/" : null;
 
   let selectedVideo;
   let photoIndex = 0;
@@ -28,6 +31,7 @@
   let photoRequest = 0;
   let photoScroll = 0;
   let swipe = null;
+  let playbackSequence = 0;
 
   function duration(seconds) {
     const minutes = Math.floor(seconds / 60);
@@ -35,6 +39,8 @@
   }
 
   function clearPlayer() {
+    playbackSequence++;
+    player.onerror = null;
     player.pause();
     if (player.hasAttribute("src")) {
       player.removeAttribute("src");
@@ -97,20 +103,27 @@
     if (restoreFocus) preview.focus({ preventScroll: true });
   }
 
+  function playFrom(source, fallback) {
+    const sequence = ++playbackSequence;
+    function failed() {
+      if (sequence !== playbackSequence) return;
+      if (fallback) playFrom(fallback);
+      else videoFailed();
+    }
+    player.onerror = () => { if (player.error) failed(); };
+    player.src = source;
+    player.play().catch(failed);
+  }
+
   preview.addEventListener("click", () => {
     if (!selectedVideo) return;
-    const source = assets(selectedVideo.file);
-    player.src = source;
+    const local = assets(selectedVideo.file);
     videoError.hidden = true;
     player.hidden = false;
     preview.hidden = true;
     player.focus({ preventScroll: true });
-    player.play().catch(() => {
-      if (player.src === source) videoFailed();
-    });
-  });
-  player.addEventListener("error", () => {
-    if (player.error) videoFailed();
+    if (videoHost) playFrom(new URL(`assets/${selectedVideo.file}`, videoHost).href, local);
+    else playFrom(local);
   });
 
   function addPhoto(photo, index) {
