@@ -23,7 +23,7 @@
       headers,
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
-      credentials: "omit"
+      credentials: !api && topic.startsWith("telegram-") ? "same-origin" : "omit"
     });
     if (!response.ok) {
       const error = new Error("Community request could not be completed");
@@ -33,16 +33,27 @@
     return response.json();
   }
 
-  function comment(message) {
+  function comment(message, pinned = false) {
     const row = document.createElement("li");
     const author = document.createElement("strong");
-    const stamp = document.createElement("time");
-    const text = document.createElement("p");
+    row.toggleAttribute("data-pinned", pinned);
     author.textContent = message.author;
-    stamp.dateTime = new Date(message.at).toISOString();
-    stamp.textContent = date.format(message.at);
+    row.append(author);
+    if (message.admin) {
+      const badge = document.createElement("small");
+      badge.className = "community-admin";
+      badge.textContent = "админ";
+      row.append(badge);
+    }
+    if (typeof message.at === "number") {
+      const stamp = document.createElement("time");
+      stamp.dateTime = new Date(message.at).toISOString();
+      stamp.textContent = date.format(message.at);
+      row.append(stamp);
+    }
+    const text = document.createElement("p");
     text.textContent = message.text;
-    row.append(author, stamp, text);
+    row.append(text);
     return row;
   }
 
@@ -70,9 +81,13 @@
       const data = state.data;
       username.hidden = !data?.nickname;
       username.querySelector("strong").textContent = data?.nickname ?? "";
+      username.querySelector(".community-admin").hidden = !data?.admin;
       more.hidden = !state.before;
       send.disabled = Boolean(state.posting);
-      if (updateList) list.replaceChildren(...state.comments.map(comment));
+      if (updateList) {
+        list.replaceChildren(...state.comments.map(message => comment(message)));
+        if (data?.pinned) list.prepend(comment(data.pinned, true));
+      }
       if (data) onRead(data, state.topic);
     }
 
@@ -86,7 +101,8 @@
       const comments = [...next.values()].sort((a, b) => b.id - a.id);
       if (older || !overlap || !state.loadedMore) state.before = data.before;
       state.loadedMore = older || (overlap && state.loadedMore);
-      const changed = comments.length !== state.comments.length || comments.some((message, index) => state.comments[index].id !== message.id);
+      const pinnedChanged = data.pinned?.text !== state.data?.pinned?.text || data.pinned?.at !== state.data?.pinned?.at;
+      const changed = pinnedChanged || comments.length !== state.comments.length || comments.some((message, index) => state.comments[index].id !== message.id);
       state.comments = comments;
       state.data = data;
       paint(state, changed);

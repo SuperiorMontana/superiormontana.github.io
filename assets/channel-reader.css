@@ -194,6 +194,23 @@ button.channel-nav-row:not([aria-current]):hover { background: #ddeaf7; }
 .channel-comments { padding: 0 var(--post-padding) .7em; color: var(--feed-text); }
 .channel-comments .community-nickname, .channel-comments .community-status, .channel-comments time { color: var(--feed-muted); }
 .channel-comments .community-list li { border-color: #dce5ef; }
+.channel-comments .community-list [data-pinned] {
+  margin: .55em 0 .25em;
+  padding: .5em .65em;
+  border: 1px solid #d5e0eb;
+  border-inline-start: 2px solid #94abc3;
+  border-radius: 6px;
+  background: #eaf0f6;
+}
+.channel-comments .community-admin {
+  margin-inline-start: .45em;
+  padding: .1em .45em;
+  border-radius: .4em;
+  background: #3b5f8217;
+  color: #233d5b;
+  opacity: .73;
+  font-size: .79em;
+}
 .channel-comments .community-form input { border-color: #a7b9cd; }
 .channel-comments .community-form button, .channel-comments .community-more {
   border-color: #9aafc4;
