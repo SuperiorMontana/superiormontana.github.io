@@ -77,7 +77,8 @@
 }
 
 .crt[data-program="film"] .screen,
-.crt[data-program="game"] .screen { pointer-events: auto; }
+.crt[data-program="game"] .screen,
+.crt[data-catalog] .screen { pointer-events: auto; }
 .crt[data-switching] .screen { pointer-events: none; }
 
 .screen-program {
@@ -96,8 +97,43 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  background: url("crt-glass.webp") center / 100% 100% no-repeat;
+  background: url("crt-glass.webp?v=2") center / 100% 100% no-repeat;
   pointer-events: none;
+}
+
+.crt-reflection {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  mask: url("crt-rim.webp") center / 100% 100% no-repeat;
+}
+
+.crt-reflection::before {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(112deg, transparent 12%, #9dd5ea66 34%, #f7fcffe8 53%, #c1e0f774 68%, transparent 88%);
+  opacity: var(--reflection-strength, 0);
+  transform: translateX(var(--reflection-offset, -135%));
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .monitor { view-timeline: --monitor-motion block; }
+    .crt-reflection::before {
+      animation: crt-reflection-sweep linear both;
+      animation-timeline: --monitor-motion;
+      animation-range: cover 10% cover 87%;
+    }
+  }
+}
+
+@keyframes crt-reflection-sweep {
+  0% { transform: translateX(-135%); opacity: 0; }
+  17%, 81% { opacity: .84; }
+  100% { transform: translateX(282%); opacity: 0; }
 }
 
 .film-program {

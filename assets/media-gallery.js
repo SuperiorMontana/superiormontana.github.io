@@ -2,260 +2,226 @@
   "use strict";
 
   const { videos, photos } = window.portfolioMedia;
-  const dialog = document.querySelector("#project-dialog");
-  const title = dialog.querySelector("#project-title");
-  const videoGallery = dialog.querySelector(".video-gallery");
-  const videoList = dialog.querySelector(".video-list");
-  const videoName = dialog.querySelector(".video-name");
-  const videoLength = dialog.querySelector(".video-length");
-  const preview = dialog.querySelector(".video-preview");
-  const poster = dialog.querySelector(".video-poster");
-  const player = dialog.querySelector(".gallery-player");
-  const videoError = dialog.querySelector(".video-error");
-  const photoGallery = dialog.querySelector(".photo-gallery");
-  const photoFeed = dialog.querySelector(".photo-feed");
-  const viewer = dialog.querySelector(".photo-viewer");
-  const photoImage = dialog.querySelector(".photo-full");
-  const photoCounter = dialog.querySelector(".photo-counter");
-  const photoBack = dialog.querySelector(".photo-back");
-  const photoError = dialog.querySelector(".photo-error");
+  const crt = document.querySelector(".crt");
+  const photoFeed = document.querySelector(".photo-feed");
+  const videoFeature = document.querySelector(".video-feature");
+  const videoList = document.querySelector(".video-list");
+  const viewer = document.querySelector("#media-viewer");
+  const title = viewer.querySelector("#viewer-title");
+  const close = viewer.querySelector(".viewer-close");
+  const counter = viewer.querySelector(".viewer-counter");
+  const stage = viewer.querySelector(".viewer-stage");
+  const image = viewer.querySelector(".viewer-photo");
+  const player = viewer.querySelector(".viewer-video");
+  const feedback = viewer.querySelector(".viewer-feedback");
+  const arrows = [...viewer.querySelectorAll("[data-viewer-step]")];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const assets = name => new URL(`assets/${name}`, document.baseURI).href;
-  // The Sites static host serves complete MP4s. The main domain supports byte ranges for seeking.
+  // The main domain exposes MP4 byte ranges when the Sites static host does not.
   const videoHost = location.hostname === "ibra-gim-portfolio.magneticbloom128.chatgpt.site" ?
     "https://superiormontana.ru/" : null;
 
-  let selectedVideo;
-  let photoIndex = 0;
-  let photoOrigin = null;
-  let photoRequest = 0;
-  let photoScroll = 0;
-  let swipe = null;
-  let playbackSequence = 0;
+  let active;
+  let revision = 0;
+  let touch = null;
 
   function duration(seconds) {
-    const minutes = Math.floor(seconds / 60);
-    return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   }
 
-  function clearPlayer() {
-    playbackSequence++;
+  function makeButton(className, label, action) {
+    const button = document.createElement("button");
+    button.className = className;
+    button.type = "button";
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", viewer.id);
+    button.addEventListener("click", () => action(button));
+    return button;
+  }
+
+  function makeVideoTile(video, index) {
+    const button = makeButton(index ? "video-tile" : "video-tile video-tile-feature", `Смотреть «${video.name}»`,
+      origin => open("video", videos, index, origin));
+    const cover = document.createElement("span");
+    cover.className = "video-cover";
+    const thumbnail = new Image(video.width, video.height);
+    thumbnail.src = assets(index ? video.thumb : video.poster);
+    thumbnail.alt = "";
+    thumbnail.decoding = "async";
+    const length = document.createElement("time");
+    length.textContent = duration(video.duration);
+    length.dateTime = `PT${video.duration}S`;
+    cover.append(thumbnail, length);
+    const name = document.createElement("span");
+    name.className = "video-tile-name";
+    name.textContent = video.name;
+    button.append(cover, name);
+    return button;
+  }
+
+  function makePhotoTile(photo, index) {
+    const caption = photo.alt || photo.name;
+    const button = makeButton("photo-tile", `Фото ${index + 1} — ${caption}`, origin => open("photo", photos, index, origin));
+    const thumbnail = new Image(photo.width, photo.height);
+    thumbnail.src = assets(photo.thumb);
+    thumbnail.alt = "";
+    thumbnail.decoding = "async";
+    const description = document.createElement("span");
+    description.textContent = caption;
+    button.append(thumbnail, description);
+    return button;
+  }
+
+  crt.addEventListener("monitor-program", () => {
+    if (crt.dataset.catalog === "photo" && !photoFeed.childElementCount) {
+      photoFeed.append(...photos.map(makePhotoTile));
+      document.querySelector("[data-photo-count]").textContent = `${photos.length} фото`;
+    }
+    if (crt.dataset.catalog === "video" && !videoFeature.childElementCount) {
+      videoFeature.append(makeVideoTile(videos[0], 0));
+      videoList.append(...videos.slice(1).map((video, index) => {
+        const row = document.createElement("li");
+        row.append(makeVideoTile(video, index + 1));
+        return row;
+      }));
+      document.querySelector("[data-video-count]").textContent = `${videos.length} видео`;
+    }
+  });
+
+  function showMessage(message) {
+    feedback.textContent = message;
+    feedback.hidden = !message;
+  }
+
+  function clearVideo() {
     player.onerror = null;
-    player.pause();
     if (player.hasAttribute("src")) {
+      player.pause();
       player.removeAttribute("src");
       player.load();
     }
-    player.hidden = true;
-    preview.hidden = false;
-    videoError.hidden = true;
   }
 
-  function watch(video) {
-    if (selectedVideo === video) return;
-    clearPlayer();
-    selectedVideo = video;
-    poster.src = assets(video.poster);
-    player.poster = poster.src;
-    videoName.textContent = video.name;
-    videoLength.textContent = duration(video.duration);
-    videoLength.dateTime = `PT${video.duration}S`;
-    for (const item of videoList.querySelectorAll("button")) {
-      if (item.value === video.slug) item.setAttribute("aria-current", "true");
-      else item.removeAttribute("aria-current");
-    }
-  }
-
-  function addVideo(video) {
-    const row = document.createElement("li");
-    const button = document.createElement("button");
-    button.className = "video-item";
-    button.type = "button";
-    button.value = video.slug;
-    const image = new Image();
-    image.alt = "";
-    image.decoding = "async";
-    image.src = assets(video.thumb);
-    const copy = document.createElement("span");
-    copy.className = "video-item-copy";
-    const name = document.createElement("strong");
-    name.textContent = video.name;
-    const time = document.createElement("span");
-    time.className = "video-item-time";
-    time.textContent = duration(video.duration);
-    copy.append(name, time);
-    button.append(image, copy);
-    button.addEventListener("click", () => {
-      watch(video);
-      if (matchMedia("(max-width: 720px)").matches) {
-        videoGallery.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
-      }
-    });
-    row.append(button);
-    return row;
-  }
-
-  function videoFailed() {
-    if (player.hidden) return;
-    const restoreFocus = document.activeElement === player;
-    clearPlayer();
-    videoError.hidden = false;
-    if (restoreFocus) preview.focus({ preventScroll: true });
-  }
-
-  function playFrom(source, fallback) {
-    const sequence = ++playbackSequence;
-    function failed() {
-      if (sequence !== playbackSequence) return;
-      if (fallback) playFrom(fallback);
-      else videoFailed();
+  function playFrom(source, request, fallback) {
+    function failed(error) {
+      if (request !== revision || player.src !== source) return;
+      if (error?.name === "NotAllowedError") return;
+      if (fallback) playFrom(fallback, request);
+      else showMessage("Видео не загрузилось. Выберите его снова или перейдите к следующему.");
     }
     player.onerror = () => { if (player.error) failed(); };
     player.src = source;
     player.play().catch(failed);
   }
 
-  preview.addEventListener("click", () => {
-    if (!selectedVideo) return;
-    const local = assets(selectedVideo.file);
-    videoError.hidden = true;
-    player.hidden = false;
-    preview.hidden = true;
-    player.focus({ preventScroll: true });
-    if (videoHost) playFrom(new URL(`assets/${selectedVideo.file}`, videoHost).href, local);
-    else playFrom(local);
-  });
-
-  function addPhoto(photo, index) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "photo-tile";
-    button.setAttribute("aria-label", `Открыть фото ${index + 1} — ${photo.alt || photo.name}`);
-    const image = new Image(photo.width, photo.height);
-    image.alt = "";
-    image.loading = "lazy";
-    image.decoding = "async";
-    image.src = assets(photo.thumb);
-    button.append(image);
-    button.addEventListener("click", () => {
-      photoScroll = photoGallery.scrollTop;
-      photoOrigin = button;
-      photoGallery.hidden = true;
-      viewer.hidden = false;
-      photoBack.focus({ preventScroll: true });
-      displayPhoto(index);
-    });
-    return button;
-  }
-
-  const wrapPhoto = index => (index + photos.length) % photos.length;
-
-  async function displayPhoto(index) {
-    const id = ++photoRequest;
-    photoIndex = wrapPhoto(index);
-    const photo = photos[photoIndex];
+  async function displayPhoto(photo, request) {
+    if (image.hidden) showMessage("Загрузка фото…");
     const next = new Image();
-    photoError.hidden = true;
     next.src = assets(photo.image);
     try { await next.decode(); }
     catch {
-      if (id === photoRequest) photoError.hidden = false;
+      if (request === revision) showMessage("Не удалось загрузить фото.");
       return;
     }
-    if (id !== photoRequest) return;
-
-    photoImage.src = next.src;
-    photoImage.alt = photo.alt || photo.name;
-    photoImage.hidden = false;
-    photoCounter.value = `${photoIndex + 1} / ${photos.length}`;
+    if (request !== revision) return;
+    image.src = next.src;
+    image.alt = photo.alt || photo.name;
+    image.hidden = false;
+    showMessage("");
     if (!reducedMotion.matches) {
-      for (const animation of photoImage.getAnimations()) animation.cancel();
-      photoImage.animate([{ opacity: .76 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+      for (const animation of image.getAnimations()) animation.cancel();
+      image.animate([{ opacity: .70 }, { opacity: 1 }], { duration: 130, easing: "ease-out" });
     }
-    for (const neighbor of [-1, 1]) {
-      const image = new Image();
-      image.fetchPriority = "low";
-      image.src = assets(photos[wrapPhoto(photoIndex + neighbor)].image);
+    const neighbor = active.items[(active.index + 1) % active.items.length];
+    if (neighbor !== photo) {
+      const prefetch = new Image();
+      prefetch.fetchPriority = "low";
+      prefetch.src = assets(neighbor.image);
     }
   }
 
-  function resetViewer() {
-    photoRequest++;
-    viewer.hidden = true;
-    photoImage.hidden = true;
-    photoImage.removeAttribute("src");
-    photoCounter.value = "";
-    photoError.hidden = true;
-    swipe = null;
+  function show(index) {
+    const request = ++revision;
+    active.index = (index + active.items.length) % active.items.length;
+    const item = active.items[active.index];
+    title.textContent = item.alt || item.name;
+    counter.value = `${active.index + 1} / ${active.items.length}`;
+    showMessage("");
+    if (active.mode === "photo") {
+      displayPhoto(item, request);
+    } else {
+      clearVideo();
+      player.poster = assets(item.poster);
+      player.setAttribute("aria-label", item.name);
+      const local = assets(item.file);
+      if (videoHost) playFrom(new URL(`assets/${item.file}`, videoHost).href, request, local);
+      else playFrom(local, request);
+    }
   }
 
-  function returnToPhotos() {
-    resetViewer();
-    photoGallery.hidden = false;
-    photoGallery.scrollTop = photoScroll;
-    photoOrigin?.focus({ preventScroll: true });
+  function signalViewer() {
+    document.dispatchEvent(new Event("portfolio-viewer"));
   }
 
-  photoBack.addEventListener("click", returnToPhotos);
-  viewer.querySelectorAll("[data-photo-step]").forEach(button => {
-    button.addEventListener("click", () => displayPhoto(photoIndex + Number(button.dataset.photoStep)));
+  function open(mode, items, index, origin) {
+    if (viewer.open) return;
+    active = { mode, items, index, origin };
+    image.hidden = true;
+    player.hidden = mode !== "video";
+    arrows.forEach(button => { button.disabled = items.length < 2; });
+    title.textContent = items[index].alt || items[index].name;
+    viewer.showModal();
+    show(index);
+    signalViewer();
+  }
+
+  close.addEventListener("click", () => viewer.close());
+  close.addEventListener("touchend", event => {
+    const [point] = event.changedTouches;
+    if (event.touches.length || document.elementFromPoint(point.clientX, point.clientY) !== close) return;
+    event.preventDefault();
+    viewer.close();
+  }, { passive: false });
+
+  viewer.addEventListener("close", () => {
+    if (viewer.open) return;
+    revision++;
+    clearVideo();
+    image.removeAttribute("src");
+    image.hidden = true;
+    touch = null;
+    active?.origin.focus({ preventScroll: true });
+    active = null;
+    signalViewer();
   });
-  dialog.addEventListener("keydown", event => {
-    if (viewer.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+
+  function step(direction) {
+    if (viewer.open && active.items.length > 1) show(active.index + direction);
+  }
+
+  for (const arrow of arrows) arrow.addEventListener("click", () => step(Number(arrow.dataset.viewerStep)));
+  viewer.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target === player) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    displayPhoto(photoIndex + (event.key === "ArrowLeft" ? -1 : 1));
+    step(event.key === "ArrowLeft" ? -1 : 1);
   });
 
-  const frame = viewer.querySelector(".photo-frame");
-  frame.addEventListener("touchstart", event => {
-    const [touch] = event.changedTouches;
-    swipe = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+  stage.addEventListener("touchstart", event => {
+    touch = null;
+    if (event.touches.length !== 1) return;
+    const point = event.touches[0];
+    if (event.target === player && point.clientY > player.getBoundingClientRect().bottom - 52) return;
+    touch = { x: point.clientX, y: point.clientY };
   }, { passive: true });
-  frame.addEventListener("touchend", event => {
-    if (!swipe) return;
-    const [touch] = event.changedTouches;
-    const dx = touch.clientX - swipe.x;
-    const dy = touch.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      displayPhoto(photoIndex + (dx < 0 ? 1 : -1));
-    }
+  stage.addEventListener("touchend", event => {
+    if (!touch) return;
+    const point = event.changedTouches[0];
+    const x = point.clientX - touch.x;
+    const y = point.clientY - touch.y;
+    touch = null;
+    if (Math.abs(x) >= 48 && Math.abs(x) > Math.abs(y) * 1.5) step(x < 0 ? 1 : -1);
   }, { passive: true });
-  frame.addEventListener("touchcancel", () => { swipe = null; });
-
-  dialog.addEventListener("cancel", event => {
-    if (viewer.hidden) return;
-    event.preventDefault();
-    returnToPhotos();
-  });
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
-  dialog.addEventListener("close", () => {
-    if (dialog.open) return;
-    clearPlayer();
-    resetViewer();
-  });
-
-  document.querySelectorAll("button[data-gallery]").forEach(button => {
-    button.addEventListener("click", () => {
-      const mode = button.dataset.gallery;
-      resetViewer();
-      dialog.dataset.gallery = mode;
-      title.textContent = button.dataset.category;
-      videoGallery.hidden = mode !== "video";
-      photoGallery.hidden = mode !== "photo";
-      if (mode === "video" && !videoList.childElementCount) {
-        videoList.replaceChildren(...videos.map(addVideo));
-        dialog.querySelector(".video-total").textContent = videos.length;
-        watch(videos[0]);
-      }
-      if (mode === "photo" && !photoFeed.childElementCount) {
-        photoFeed.replaceChildren(...photos.map(addPhoto));
-        dialog.querySelector(".photo-total").textContent = `${photos.length} фото`;
-      }
-      dialog.showModal();
-    });
-  });
+  stage.addEventListener("touchcancel", () => { touch = null; });
 })();

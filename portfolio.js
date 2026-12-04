@@ -23,6 +23,7 @@ function updateVideoControls() {
 
 function syncPlayback() {
   const allowed = reelInView && !document.hidden &&
+    !document.querySelector(".media-viewer[open]") &&
     playbackChoice !== "pause" && (!reducedMotion.matches || playbackChoice === "play");
 
   if (!allowed) {
@@ -44,6 +45,7 @@ for (const event of ["play", "pause", "ended"]) {
 video.controls = false;
 controls.hidden = false;
 updateVideoControls();
+document.addEventListener("portfolio-viewer", syncPlayback);
 
 const monitor = document.querySelector(".monitor");
 const crt = monitor.querySelector(".crt");
@@ -100,7 +102,7 @@ async function advanceRoomFrame() {
   next.src = roomFrames[frameIndex];
   try {
     await next.decode();
-    if (!monitor.hasAttribute("data-awake") || crt.dataset.program !== "portfolio") return;
+    if (!monitor.hasAttribute("data-awake") || crt.dataset.program !== "portfolio" || crt.dataset.catalog) return;
     room.replaceWith(next);
     room = next;
   } catch {
@@ -116,7 +118,7 @@ function syncMonitor() {
     !monitor.hasAttribute("data-crt-boot");
   monitor.toggleAttribute("data-awake", awake);
 
-  if (awake && crt.dataset.program === "portfolio" && roomFrames.length > 1) {
+  if (awake && crt.dataset.program === "portfolio" && !crt.dataset.catalog && roomFrames.length > 1) {
     if (frameTimer !== null) return;
     frameTimer = window.setInterval(advanceRoomFrame, 1000);
   } else if (frameTimer !== null) {
@@ -232,106 +234,42 @@ new IntersectionObserver(([entry]) => {
   marquee.toggleAttribute("data-ticker-visible", entry.isIntersecting);
 }).observe(marquee);
 
-const cover = document.querySelector(".cover");
-const about = document.querySelector(".about");
-const editorial = document.querySelector(".editorial");
-const contacts = document.querySelector(".contacts");
-const contactGlint = contacts.querySelector(".contacts-glint-trigger");
-const glintEntrance = new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting || !canAnimateScroll()) return;
-  contacts.dataset.glintVisible = "";
-  glintEntrance.unobserve(entry.target);
-}, { rootMargin: "0px 0px -14px" });
-
-// Keep the small drift effects in browsers that do not have scroll timelines.
-const driftFallback = CSS.supports("animation-timeline: scroll()") ? null : new Map();
-const driftLayers = ".cover-glass-left, .cover-glass-right, .cover-portfolio, .cover-telegram, " +
-  ".experience-intro-motion, .experience-city-motion, .experience-title, .experience-entry, " +
-  ".journal-paper-left, .journal-paper-right, .contact-title-motion, .contact-links .art-link";
-let driftFrame = null;
-let journalProgress;
-const clampProgress = value => Math.max(0, Math.min(1, value));
-
-function paintFallbackDrift() {
-  driftFrame = null;
-  const height = window.innerHeight;
-  const enabled = canAnimateScroll();
-  const glassProgress = (window.scrollY - 24) / Math.max(1, cover.clientWidth * 1100 / 3320 - 24);
-  const groups = Array.from(driftFallback, ([section, layers]) => ({
-    section, layers, bounds: section.getBoundingClientRect()
-  }));
-  for (const { section, layers, bounds } of groups) {
-    let progress = -bounds.top / (bounds.height * .63);
-    if (section === about) {
-      const span = height + bounds.height;
-      progress = (height - bounds.top - span * .19) / (span * .39);
-    }
-    if (section === editorial) {
-      progress = (height * .92 - bounds.top - bounds.height * .61) / (height * .68);
-      const span = height + bounds.height;
-      const wave = enabled ? clampProgress((height - bounds.top - span * .14) / (span * .44)) : 0;
-      if (wave !== journalProgress) {
-        journalProgress = wave;
-        section.style.setProperty("--journal-sweep", `${wave * 335 - 135}%`);
-        section.style.setProperty("--journal-light", String(Math.min(wave * 4, (1 - wave) * 4, 1)));
+if (!CSS.supports("animation-timeline: view()")) {
+  const editorial = document.querySelector(".editorial");
+  const visible = new Set();
+  let scheduled = 0;
+  function drawReflections() {
+    scheduled = 0;
+    for (const section of visible) {
+      const { top, height } = section.getBoundingClientRect();
+      const position = (innerHeight - top) / (innerHeight + height);
+      const amount = section === monitor ? (position - .1) / .77 : (position - .14) / .44;
+      const progress = reducedMotion.matches ? 0 : Math.max(0, Math.min(1, amount));
+      if (section === monitor) {
+        section.style.setProperty("--reflection-offset", `${progress * 417 - 135}%`);
+        section.style.setProperty("--reflection-strength", String(Math.min(progress * 5, (1 - progress) * 5, .82)));
+      } else {
+        section.style.setProperty("--journal-sweep", `${progress * 335 - 135}%`);
+        section.style.setProperty("--journal-light", String(Math.min(progress * 4, (1 - progress) * 4, 1)));
       }
-    }
-    if (section === contacts) {
-      const span = height + bounds.height;
-      progress = (height - bounds.top - span * .04) / (span * .47);
-    }
-    for (const layer of layers) {
-      const { element } = layer;
-      if (element.matches(".contact-title-motion")) {
-        const span = Math.min(height, bounds.height) + Math.abs(height - bounds.height) * .88;
-        const titleProgress = reducedMotion.matches ? 0 : clampProgress((height - bounds.top) / span);
-        if (layer.progress !== titleProgress) {
-          layer.progress = titleProgress;
-          element.style.setProperty("--contact-title-progress", titleProgress);
-        }
-        continue;
-      }
-      let layerProgress = (progress - layer.delay) / (1 - layer.delay);
-      if (element.matches(".cover-glass-left")) layerProgress = glassProgress;
-      const p = enabled ? clampProgress(layerProgress) : 0;
-      if (p === layer.progress) continue;
-      layer.progress = p;
-      layer.element.style.transform = p === 0 ? "" :
-        `translate(${p * layer.x}px, ${p * layer.y}px) rotate(${p * layer.turn}deg)`;
     }
   }
+  function updateReflections() {
+    if (visible.size && !scheduled) scheduled = requestAnimationFrame(drawReflections);
+  }
+  const reflectionObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    updateReflections();
+  });
+  reflectionObserver.observe(monitor);
+  reflectionObserver.observe(editorial);
+  window.addEventListener("scroll", updateReflections, { passive: true });
+  window.addEventListener("resize", updateReflections);
+  reducedMotion.addEventListener("change", updateReflections);
 }
-
-function scheduleFallbackDrift() {
-  if (driftFallback?.size && driftFrame === null) driftFrame = requestAnimationFrame(paintFallbackDrift);
-}
-
-if (driftFallback) {
-  window.addEventListener("scroll", scheduleFallbackDrift, { passive: true });
-  window.addEventListener("resize", scheduleFallbackDrift);
-}
-
-function registerFallbackDrift(section) {
-  if (!driftFallback) return;
-  driftFallback.set(section, Array.from(section.querySelectorAll(driftLayers), element => {
-    const style = getComputedStyle(element);
-    const number = property => parseFloat(style.getPropertyValue(property)) || 0;
-    return { element, x: number("--drift-x"), y: number("--drift-y"), turn: number("--drift-turn"),
-      delay: element.matches(".cover-telegram, .experience-city-motion, .experience-entry") ? .08 : 0, progress: 0 };
-  }));
-  scheduleFallbackDrift();
-}
-
-for (const section of [cover, about, editorial, contacts]) registerFallbackDrift(section);
-
-function syncScrollMotion() {
-  scheduleFallbackDrift();
-  glintEntrance.unobserve(contactGlint);
-  if (canAnimateScroll() && !contacts.hasAttribute("data-glint-visible")) glintEntrance.observe(contactGlint);
-}
-desktop.addEventListener("change", syncScrollMotion);
-reducedMotion.addEventListener("change", syncScrollMotion);
-syncScrollMotion();
 
 const fineWheel = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
 let wheelFrame = null;
@@ -365,7 +303,7 @@ function glideWheel(now) {
 function onMouseWheel(event) {
   if (reducedMotion.matches || !fineWheel.matches || event.defaultPrevented || !event.cancelable ||
       event.ctrlKey || event.metaKey || event.shiftKey ||
-      event.target.closest?.("dialog")) {
+      event.target.closest?.("dialog, [data-monitor-scroll]")) {
     stopWheelGlide();
     return;
   }

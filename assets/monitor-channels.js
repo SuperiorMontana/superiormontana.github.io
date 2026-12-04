@@ -8,19 +8,36 @@
   const status = crt.querySelector(".crt-mode-status");
   const crtButtons = [...crt.querySelectorAll("[data-channel-step]")];
   const screens = [...picture.querySelectorAll("[data-screen]")];
+  const catalogs = [...picture.querySelectorAll("[data-monitor-catalog]")];
+  const categoryButtons = [...categories.querySelectorAll("[data-open-catalog]")];
   const labels = ["Портфолио", "Случайный фильм", "В поисках работы"];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
   let switching = false;
 
+  function showCatalog(name, moveFocus = false) {
+    const previous = crt.dataset.catalog;
+    const catalog = catalogs.find(section => section.dataset.monitorCatalog === name);
+    for (const section of catalogs) section.hidden = section !== catalog;
+    if (catalog) crt.dataset.catalog = name;
+    else delete crt.dataset.catalog;
+    categories.hidden = current !== 0 || Boolean(catalog);
+    screens[0].hidden = categories.hidden;
+    status.textContent = catalog ? catalog.querySelector("h3").textContent : labels[current];
+    crt.dispatchEvent(new CustomEvent("monitor-program", { bubbles: true }));
+
+    if (moveFocus) {
+      const target = catalog?.querySelector("[data-close-catalog]") ||
+        categoryButtons.find(button => button.dataset.openCatalog === previous);
+      target?.focus({ preventScroll: true });
+    }
+  }
+
   function select(index) {
     current = index;
     screens.forEach((screen, position) => { screen.hidden = position !== current; });
-    const mode = screens[current].dataset.screen;
-    crt.dataset.program = mode;
-    categories.hidden = mode !== "portfolio";
-    status.textContent = labels[current];
-    crt.dispatchEvent(new CustomEvent("monitor-program", { bubbles: true }));
+    crt.dataset.program = screens[current].dataset.screen;
+    showCatalog();
   }
 
   function focusGame() {
@@ -82,6 +99,21 @@
 
   for (const button of crtButtons) {
     button.addEventListener("click", () => change(Number(button.dataset.channelStep)));
+  }
+  for (const button of categoryButtons) {
+    button.addEventListener("click", () => {
+      if (current === 0 && !switching) showCatalog(button.dataset.openCatalog, true);
+    });
+  }
+  for (const catalog of catalogs) {
+    const back = catalog.querySelector("[data-close-catalog]");
+    back.addEventListener("click", () => showCatalog(null, true));
+    catalog.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !switching) {
+        event.preventDefault();
+        showCatalog(null, true);
+      }
+    });
   }
   const film = crt.querySelector(".film-program");
   const films = [

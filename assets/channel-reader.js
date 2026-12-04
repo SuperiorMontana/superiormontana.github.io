@@ -1,13 +1,13 @@
 (() => {
   "use strict";
 
-  const button = document.querySelector('[aria-controls="channel-dialog"]');
-  const dialog = document.querySelector("#channel-dialog");
-  const pane = dialog.querySelector(".channel-pane");
-  const sidebar = dialog.querySelector(".channel-sidebar");
-  const mobileNav = dialog.querySelector(".channel-mobile-nav");
-  const heading = dialog.querySelector("#channel-title");
-  const monogram = dialog.querySelector(".channel-monogram");
+  const catalog = document.querySelector("#channel-catalog");
+  const crt = catalog.closest(".crt");
+  const pane = catalog.querySelector(".channel-pane");
+  const sidebar = catalog.querySelector(".channel-sidebar");
+  const mobileNav = catalog.querySelector(".channel-mobile-nav");
+  const heading = catalog.querySelector("#channel-title");
+  const monogram = catalog.querySelector(".channel-monogram");
   const source = window.portfolioChannel ?? {};
   const channels = source.channels ?? [source];
   const contact = document.querySelector(".contact-telegram").href;
@@ -341,9 +341,9 @@
   }
 
   function setMobileNav(open) {
-    dialog.toggleAttribute("data-list-open", open);
+    catalog.toggleAttribute("data-list-open", open);
     mobileNav.setAttribute("aria-expanded", String(open));
-    mobileNav.textContent = open ? "Скрыть чаты" : "Чаты";
+    mobileNav.textContent = open ? "Лента" : "Каналы";
   }
 
   function showChannel(channel) {
@@ -387,10 +387,10 @@
       row.setAttribute("aria-label", entry.title || source.title);
       row.append(avatar, contents);
       row.addEventListener("click", () => {
-        const wasOpen = dialog.hasAttribute("data-list-open");
+        const wasOpen = catalog.hasAttribute("data-list-open");
         if (row.getAttribute("aria-current") !== "true") showChannel(entry);
         setMobileNav(false);
-        if (wasOpen) mobileNav.focus();
+        if (wasOpen) mobileNav.focus({ preventScroll: true });
       });
       rows.set(entry, row);
       group.append(row);
@@ -398,17 +398,16 @@
     sidebar.append(group);
   }
 
-  navigationGroup("Каналы", channels);
-  if (source.fictionalChats?.length) navigationGroup("Чаты", source.fictionalChats, true);
-  mobileNav.addEventListener("click", () => setMobileNav(!dialog.hasAttribute("data-list-open")));
-  button.addEventListener("click", () => {
-    setMobileNav(false);
-    dialog.showModal();
-    if (!activeFeed) showChannel(channels.find(channel => channel.handle === source.defaultChannel) || channels[0]);
+  mobileNav.addEventListener("click", () => setMobileNav(!catalog.hasAttribute("data-list-open")));
+  crt.addEventListener("monitor-program", () => {
+    if (catalog.hidden) {
+      pauseVideos();
+      setMobileNav(false);
+    } else if (!activeFeed) {
+      navigationGroup("Каналы", channels);
+      if (source.fictionalChats?.length) navigationGroup("Чаты", source.fictionalChats, true);
+      showChannel(channels.find(channel => channel.handle === source.defaultChannel) || channels[0]);
+    }
   });
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
-  dialog.addEventListener("close", () => pauseVideos());
   pane.addEventListener("play", ({ target }) => pauseVideos(target), true);
 })();

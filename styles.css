@@ -555,14 +555,8 @@ a { color: inherit; }
   100% { opacity: .06; }
 }
 
-.journal-glint, .contacts-glint { display: none; }
+.journal-glint { display: none; }
 
-.contacts-glint-trigger {
-  position: absolute;
-  inset: calc(360 * var(--u)) 0 auto;
-  height: 1px;
-  pointer-events: none;
-}
 
 @media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
   .editorial .journal-glint {
@@ -586,110 +580,19 @@ a { color: inherit; }
     opacity: var(--journal-light, 0);
   }
 
-  [data-glint-visible] .contacts-glint {
-    display: block;
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 41%, #e8ebea99 49%, #f8f8f4 52%, transparent 62%) no-repeat;
-    background-size: 245% 100%;
-    mask: url("assets/contact-glass-glint.webp") center / 100% 100% no-repeat;
-    mix-blend-mode: screen;
-    pointer-events: none;
-    animation: glass-glint 520ms ease-out both;
-  }
 }
 
-.cover-glass-left { --drift-x: -9px; }
-.cover-glass-right { --drift-x: 12px; --drift-y: -3px; }
-.cover-portfolio { --drift-x: -9px; --drift-y: -2px; }
-.cover-telegram { --drift-x: -6px; --drift-y: -3px; }
-.experience-title { --drift-x: -8px; --drift-y: -3px; }
-.experience-entry { --drift-x: 7px; --drift-y: 2px; }
-.experience-intro-motion { --drift-x: 9px; --drift-y: 3px; }
-.experience-city-motion { --drift-x: 5px; --drift-y: 2px; }
-.journal-paper-left { --drift-x: -8px; --drift-y: 4px; }
-.journal-paper-right { --drift-x: 9px; --drift-y: -4px; }
-
-@media (min-width: 1360px) {
-  .journal-paper-left { --drift-x: -12px; --drift-y: 6px; }
-  .journal-paper-right { --drift-x: 13px; --drift-y: -5px; }
-}
-
-.contact-title-motion {
-  --contact-title-progress: 0;
-  transform-origin: 50% 48%;
-  transform: translateX(calc(-1.6cqw + 2.65cqw * var(--contact-title-progress)))
-    rotate(calc(-1.45deg + 2.05deg * var(--contact-title-progress))) scale(.985);
-}
-.contact-telegram { --drift-x: 3px; --drift-y: -2px; }
-.contact-email { --drift-x: 4px; --drift-y: 1px; }
-.contact-portfolio { --drift-x: 2px; --drift-y: 2px; }
-
-@supports (animation-timeline: scroll()) {
-  @media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
-    .about { view-timeline: --about-motion block; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
     .editorial { view-timeline: --journal-motion block; }
-    .contacts { view-timeline: --contact-motion block; }
-
-    .cover-glass-left, .cover-glass-right,
-    .cover-portfolio, .cover-telegram {
-      animation: drift linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px calc(1180 * var(--u));
-    }
-
-    .cover-glass-left, .cover-telegram {
-      animation-range: 24px calc(1100 * var(--u));
-    }
-
-    .experience-intro-motion, .experience-city-motion, .experience-title, .experience-entry {
-      animation: drift linear both;
-      animation-timeline: --about-motion;
-      animation-range: cover 19% cover 58%;
-    }
-
-    .experience-entry, .experience-city-motion {
-      animation-range: cover 25% cover 62%;
-    }
-
-    .journal-paper-left, .journal-paper-right {
-      animation: drift linear both;
-      animation-timeline: --journal-motion;
-      animation-range: cover 40% cover 66%;
-    }
-
-    .contact-links .art-link {
-      animation: drift linear both;
-      animation-timeline: --contact-motion;
-      animation-range: cover 4% cover 51%;
-    }
-
     .journal-glint::before {
       animation: journal-glint linear both;
       animation-timeline: --journal-motion;
       animation-range: cover 14% cover 58%;
     }
   }
-}
 
-@supports (animation-timeline: scroll()) {
   @media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
-    .contacts { view-timeline: --contact-motion block; }
-    .contact-links .art-link {
-      animation: drift linear both;
-      animation-timeline: --contact-motion;
-      animation-range: cover 4% cover 51%;
-    }
-
-    .cover-links .art-link {
-      --drift-x: -4px;
-      --drift-y: 1px;
-      animation: drift linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px 240px;
-    }
-
-    .cover-links .cover-telegram { --drift-x: 3px; }
     .about { view-timeline: --about-motion block; }
     .about-intro, .about-copy dl {
       --drift-x: 3px;
@@ -701,21 +604,6 @@ a { color: inherit; }
 
     .about-copy dl { --drift-x: -3px; --drift-y: 2px; }
   }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .contact-title-motion {
-      animation: contact-title-drift linear both;
-      animation-timeline: --contact-motion;
-      animation-range: entry 0% contain 88%;
-    }
-  }
-}
-
-@keyframes contact-title-drift {
-  from { transform: translateX(-1.6cqw) rotate(-1.45deg) scale(.985); }
-  to { transform: translateX(1.05cqw) rotate(.6deg) scale(.985); }
 }
 
 .site-credit {
@@ -749,8 +637,17 @@ a { color: inherit; }
   100% { transform: translateX(200%) skewX(-16deg); opacity: 0; }
 }
 
-@keyframes glass-glint {
-  from { background-position: 100% 0; opacity: 0; }
-  38% { opacity: .8; }
-  to { background-position: 0 0; opacity: 0; }
+
+.art-link::before { transition: none; }
+
+@media (min-width: 701px) {
+  .art-link::before {
+    inset: auto;
+    left: calc(var(--plate-x) * var(--u));
+    top: calc(var(--plate-y) * var(--u));
+    width: calc(var(--plate-w) * var(--u));
+    height: calc(var(--plate-h) * var(--u));
+    transform: rotate(var(--angle));
+    transform-origin: top left;
+  }
 }
