@@ -2,6 +2,7 @@
   "use strict";
 
   const crt = document.querySelector(".crt");
+  const screen = crt.querySelector(".screen");
   const picture = crt.querySelector(".screen-picture");
   const line = crt.querySelector(".crt-switch-line");
   const categories = crt.querySelector(".categories");
@@ -15,6 +16,24 @@
   let current = 0;
   let switching = false;
 
+  const lens = document.querySelector("#crt-fisheye");
+  const field = lens.querySelector("feImage");
+  const displacement = lens.querySelector("feDisplacementMap");
+  const mapImage = new Image();
+  mapImage.src = field.getAttribute("href");
+  mapImage.decode().then(() => {
+    new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      field.setAttribute("width", width);
+      field.setAttribute("height", height);
+      displacement.setAttribute("scale", width * .053);
+      picture.dataset.fisheye = "";
+    }).observe(screen);
+  }).catch(() => {
+    // The picture can still display if the displacement texture is unavailable.
+  });
+
   function showCatalog(name, moveFocus = false) {
     const previous = crt.dataset.catalog;
     const catalog = catalogs.find(section => section.dataset.monitorCatalog === name);
@@ -27,7 +46,7 @@
     crt.dispatchEvent(new CustomEvent("monitor-program", { bubbles: true }));
 
     if (moveFocus) {
-      const target = catalog?.querySelector("[data-close-catalog]") ||
+      const target = catalog?.querySelector(".archive-tab[aria-current='page'], [data-close-catalog]") ||
         categoryButtons.find(button => button.dataset.openCatalog === previous);
       target?.focus({ preventScroll: true });
     }
@@ -100,14 +119,14 @@
   for (const button of crtButtons) {
     button.addEventListener("click", () => change(Number(button.dataset.channelStep)));
   }
-  for (const button of categoryButtons) {
-    button.addEventListener("click", () => {
-      if (current === 0 && !switching) showCatalog(button.dataset.openCatalog, true);
-    });
-  }
+  crt.addEventListener("click", event => {
+    if (switching || current !== 0) return;
+    const button = event.target.closest("[data-open-catalog], [data-close-catalog]");
+    if (!button) return;
+    const mode = button.dataset.openCatalog;
+    if (mode !== crt.dataset.catalog) showCatalog(mode, true);
+  });
   for (const catalog of catalogs) {
-    const back = catalog.querySelector("[data-close-catalog]");
-    back.addEventListener("click", () => showCatalog(null, true));
     catalog.addEventListener("keydown", event => {
       if (event.key === "Escape" && !switching) {
         event.preventDefault();

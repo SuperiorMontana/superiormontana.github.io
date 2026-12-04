@@ -3,6 +3,7 @@ window.portfolioMedia = {
     {
       "slug": "alisa-sanya",
       "name": "Alisa + Sanya",
+      "description": "Парный видеопортрет Алисы и Сани на фоне игровых автоматов. Цветной свет и крупные планы собирают два взгляда в один эпизод.",
       "file": "gallery-video-alisa-sanya.mp4",
       "poster": "gallery-video-alisa-sanya-poster.webp",
       "thumb": "gallery-video-alisa-sanya-thumb.webp",
@@ -13,6 +14,7 @@ window.portfolioMedia = {
     {
       "slug": "nastya",
       "name": "Настя",
+      "description": "Короткий портрет Насти. Камера держится близко, оставляя в кадре взгляд, жесты и свет на лице.",
       "file": "gallery-video-nastya.mp4",
       "poster": "gallery-video-nastya-poster.webp",
       "thumb": "gallery-video-nastya-thumb.webp",
@@ -23,6 +25,7 @@ window.portfolioMedia = {
     {
       "slug": "electroclash-vhs",
       "name": "Электроклэш VHS",
+      "description": "Видеопортрет в фактуре VHS. Мягкое изображение, тёмный силуэт и сухой фронтальный кадр отсылают к аналоговой записи.",
       "file": "gallery-video-electroclash-vhs.mp4",
       "poster": "gallery-video-electroclash-vhs-poster.webp",
       "thumb": "gallery-video-electroclash-vhs-thumb.webp",
@@ -33,6 +36,7 @@ window.portfolioMedia = {
     {
       "slug": "dristal-castle",
       "name": "Дристал Кастле",
+      "description": "Тизер с зелёным светом, пузырьками и крупной типографикой. Дата 28.02 становится частью композиции кадра.",
       "file": "gallery-video-dristal-castle.mp4",
       "poster": "gallery-video-dristal-castle-poster.webp",
       "thumb": "gallery-video-dristal-castle-thumb.webp",
@@ -43,6 +47,7 @@ window.portfolioMedia = {
     {
       "slug": "lkjdfg",
       "name": "lkjdfg",
+      "description": "Семнадцатисекундная зарисовка с двумя фигурами у кирпичной стены. Сдержанная палитра оставляет внимание на движении в кадре.",
       "file": "gallery-video-lkjdfg.mp4",
       "poster": "gallery-video-lkjdfg-poster.webp",
       "thumb": "gallery-video-lkjdfg-thumb.webp",

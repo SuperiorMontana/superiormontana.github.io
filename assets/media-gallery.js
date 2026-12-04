@@ -6,6 +6,16 @@
   const photoFeed = document.querySelector(".photo-feed");
   const videoFeature = document.querySelector(".video-feature");
   const videoList = document.querySelector(".video-list");
+  const videoSearch = document.querySelector("#video-search");
+  const photoSearch = document.querySelector("#photo-search");
+  const watchTitle = document.querySelector("#watch-title");
+  const description = document.querySelector(".watch-description");
+  const videoCatalog = videoFeature.closest(".video-catalog");
+  const playlistHeading = videoCatalog.querySelector("#video-playlist-title");
+  const mediaTemplate = document.querySelector("#archive-browser-controls");
+  const boardButtons = [...document.querySelectorAll("[data-photo-board]")];
+  const savedCount = document.querySelector("[data-saved-count]");
+  const photoEmpty = document.querySelector(".photo-empty");
   const viewer = document.querySelector("#media-viewer");
   const title = viewer.querySelector("#viewer-title");
   const close = viewer.querySelector(".viewer-close");
@@ -24,6 +34,24 @@
   let active;
   let revision = 0;
   let touch = null;
+  let videoIndex = -1;
+  let countedView = -1;
+  let board = "all";
+  let openedPhotos = false;
+  const pinsKey = "portfolio.saved-photos";
+  const savedPhotos = new Set();
+  try {
+    for (const name of JSON.parse(localStorage.getItem(pinsKey) || "[]")) {
+      if (photos.some(photo => photo.image === name)) savedPhotos.add(name);
+    }
+  } catch { /* Local storage may be unavailable in private or embedded views. */ }
+
+  for (const browser of crt.querySelectorAll("[data-archive-chrome]")) {
+    browser.append(mediaTemplate.content.cloneNode(true));
+    const mode = browser.closest("[data-monitor-catalog]").dataset.monitorCatalog;
+    browser.querySelector(`[data-open-catalog="${mode}"]`).setAttribute("aria-current", "page");
+    browser.querySelector(".archive-address").textContent = `Портфолио / ${mode === "photo" ? "Доски" : "Видео"}`;
+  }
 
   function duration(seconds) {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -40,29 +68,34 @@
     return button;
   }
 
-  function makeVideoTile(video, index) {
-    const button = makeButton(index ? "video-tile" : "video-tile video-tile-feature", `Смотреть «${video.name}»`,
+  function makeVideoTile(video, index, featured = false) {
+    const button = makeButton(featured ? "video-tile video-tile-feature" : "video-tile", `Смотреть «${video.name}»`,
       origin => open("video", videos, index, origin));
     const cover = document.createElement("span");
     cover.className = "video-cover";
     const thumbnail = new Image(video.width, video.height);
-    thumbnail.src = assets(index ? video.thumb : video.poster);
+    thumbnail.src = assets(featured ? video.poster : video.thumb);
     thumbnail.alt = "";
     thumbnail.decoding = "async";
     const length = document.createElement("time");
     length.textContent = duration(video.duration);
     length.dateTime = `PT${video.duration}S`;
     cover.append(thumbnail, length);
-    const name = document.createElement("span");
-    name.className = "video-tile-name";
-    name.textContent = video.name;
-    button.append(cover, name);
+    button.append(cover);
+    if (!featured) {
+      const name = document.createElement("span");
+      name.className = "video-tile-name";
+      name.textContent = video.name;
+      button.append(name);
+    }
     return button;
   }
 
-  function makePhotoTile(photo, index) {
+  function makePhotoTile(photo, index, items) {
     const caption = photo.alt || photo.name;
-    const button = makeButton("photo-tile", `Фото ${index + 1} — ${caption}`, origin => open("photo", photos, index, origin));
+    const card = document.createElement("article");
+    card.className = "photo-card";
+    const button = makeButton("photo-tile", `Фото ${index + 1} — ${caption}`, origin => open("photo", items, index, origin));
     const thumbnail = new Image(photo.width, photo.height);
     thumbnail.src = assets(photo.thumb);
     thumbnail.alt = "";
@@ -70,23 +103,89 @@
     const description = document.createElement("span");
     description.textContent = caption;
     button.append(thumbnail, description);
-    return button;
+    const footer = document.createElement("footer");
+    const name = document.createElement("span");
+    name.textContent = photo.name;
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "photo-save";
+    const updateSave = () => {
+      const pinned = savedPhotos.has(photo.image);
+      save.textContent = pinned ? "Сохранено" : "Сохранить";
+      save.setAttribute("aria-label", `${pinned ? "Убрать из сохранённых" : "Сохранить фото"} — ${caption}`);
+      save.setAttribute("aria-pressed", String(pinned));
+    };
+    updateSave();
+    save.addEventListener("click", () => {
+      if (savedPhotos.has(photo.image)) savedPhotos.delete(photo.image);
+      else savedPhotos.add(photo.image);
+      try { localStorage.setItem(pinsKey, JSON.stringify([...savedPhotos])); } catch { /* Keeps working for this session. */ }
+      savedCount.textContent = savedPhotos.size;
+      if (board === "saved") {
+        renderPhotos();
+        boardButtons.find(control => control.dataset.photoBoard === "saved").focus({preventScroll: true});
+      } else updateSave();
+    });
+    footer.append(name, save);
+    card.append(button, footer);
+    return card;
   }
 
+  function renderPhotos() {
+    const query = photoSearch.value.trim().toLocaleLowerCase("ru");
+    const results = photos.filter(photo => {
+      return (board !== "saved" || savedPhotos.has(photo.image)) && `${photo.name} ${photo.alt || ""}`.toLocaleLowerCase("ru").includes(query);
+    });
+    photoFeed.replaceChildren(...results.map((photo, index) => makePhotoTile(photo, index, results)));
+    savedCount.textContent = savedPhotos.size;
+    photoEmpty.hidden = Boolean(results.length);
+    photoEmpty.textContent = query ? "Фото не найдены." : "Здесь будут сохранённые фотографии.";
+  }
+
+  function renderRecommendations() {
+    const query = videoSearch.value.trim().toLocaleLowerCase("ru");
+    const rows = [];
+    for (const [index, video] of videos.entries()) {
+      if (query ? !video.name.toLocaleLowerCase("ru").includes(query) : index === videoIndex) continue;
+      const row = document.createElement("li");
+      row.append(makeVideoTile(video, index));
+      rows.push(row);
+    }
+    playlistHeading.textContent = query ? "Результаты" : "Другие видео";
+    videoList.replaceChildren(...rows);
+    videoCatalog.querySelector(".video-empty").hidden = Boolean(rows.length);
+  }
+
+  function selectVideo(index) {
+    if (videoIndex === index) return;
+    videoIndex = index;
+    const video = videos[index];
+    watchTitle.textContent = video.name;
+    videoFeature.replaceChildren(makeVideoTile(video, index, true));
+    description.querySelector("p").textContent = video.description || "Видеоработа Ибры Гима.";
+    description.open = false;
+    videoCatalog.querySelector(".archive-address").textContent = `Портфолио / Видео / ${video.name}`;
+    renderRecommendations();
+    crt.dispatchEvent(new CustomEvent("portfolio-video-selected", { detail: video }));
+  }
+
+  for (const button of boardButtons) {
+    button.addEventListener("click", () => {
+      board = button.dataset.photoBoard;
+      for (const other of boardButtons) other.setAttribute("aria-pressed", String(other === button));
+      renderPhotos();
+    });
+  }
+  photoSearch.addEventListener("input", renderPhotos);
+  videoSearch.addEventListener("input", renderRecommendations);
+
   crt.addEventListener("monitor-program", () => {
-    if (crt.dataset.catalog === "photo" && !photoFeed.childElementCount) {
-      photoFeed.append(...photos.map(makePhotoTile));
-      document.querySelector("[data-photo-count]").textContent = `${photos.length} фото`;
+    if (crt.dataset.catalog === "photo" && !openedPhotos) {
+      openedPhotos = true;
+      document.querySelector("[data-photo-count]").textContent = photos.length;
+      renderPhotos();
     }
-    if (crt.dataset.catalog === "video" && !videoFeature.childElementCount) {
-      videoFeature.append(makeVideoTile(videos[0], 0));
-      videoList.append(...videos.slice(1).map((video, index) => {
-        const row = document.createElement("li");
-        row.append(makeVideoTile(video, index + 1));
-        return row;
-      }));
-      document.querySelector("[data-video-count]").textContent = `${videos.length} видео`;
-    }
+    if (crt.dataset.catalog === "video" && videoIndex === -1) selectVideo(0);
   });
 
   function showMessage(message) {
@@ -151,6 +250,7 @@
     if (active.mode === "photo") {
       displayPhoto(item, request);
     } else {
+      selectVideo(active.index);
       clearVideo();
       player.poster = assets(item.poster);
       player.setAttribute("aria-label", item.name);
@@ -184,6 +284,12 @@
     viewer.close();
   }, { passive: false });
 
+  player.addEventListener("playing", () => {
+    if (!viewer.open || active?.mode !== "video" || countedView === revision) return;
+    countedView = revision;
+    crt.dispatchEvent(new Event("portfolio-video-viewed"));
+  });
+
   viewer.addEventListener("close", () => {
     if (viewer.open) return;
     revision++;
@@ -191,7 +297,8 @@
     image.removeAttribute("src");
     image.hidden = true;
     touch = null;
-    active?.origin.focus({ preventScroll: true });
+    const origin = active?.origin.isConnected ? active.origin : videoFeature.querySelector("button");
+    origin?.focus({ preventScroll: true });
     active = null;
     signalViewer();
   });

@@ -7,19 +7,20 @@
   <meta name="description" content="Ибра Гим — визуальные концепции, арт-дирекция и съёмки для модных брендов.">
   <title>Ибра Гим — портфолио</title>
   <link rel="stylesheet" href="styles.css?v=11">
-  <link rel="stylesheet" href="assets/monitor-channels.css?v=6">
-  <link rel="stylesheet" href="assets/media-gallery.css?v=2">
+  <link rel="stylesheet" href="assets/monitor-channels.css?v=7">
+  <link rel="stylesheet" href="assets/media-gallery.css?v=3">
   <link rel="stylesheet" href="assets/channel-reader.css?v=8">
   <link rel="stylesheet" href="assets/montana-game.css?v=3">
   <script src="portfolio.js?v=26" defer></script>
-  <script src="assets/monitor-channels.js?v=5" defer></script>
+  <script src="assets/monitor-channels.js?v=6" defer></script>
   <script src="assets/sm-sprites.js?v=1" defer></script>
   <script src="assets/montana-art.js?v=5" defer></script>
   <script src="assets/montana-game.js?v=4" defer></script>
   <script src="assets/channel-data.js?v=6" defer></script>
   <script src="assets/channel-reader.js?v=8" defer></script>
-  <script src="assets/media-data.js?v=1" defer></script>
-  <script src="assets/media-gallery.js?v=3" defer></script>
+  <script src="assets/media-data.js?v=2" defer></script>
+  <script src="assets/media-gallery.js?v=4" defer></script>
+  <script src="assets/video-activity.js?v=1" defer></script>
 </head>
 <body>
   <main class="portfolio">
@@ -157,27 +158,66 @@
               </div>
             </section>
             <section class="screen-program monitor-catalog video-catalog" id="video-catalog" data-monitor-catalog="video" aria-labelledby="video-catalog-title" hidden>
-              <header class="catalog-bar">
-                <button class="catalog-back" type="button" data-close-catalog>Портфолио</button>
-                <h3 id="video-catalog-title">Видеоархив</h3>
-                <span class="catalog-count" data-video-count></span>
+              <header class="archive-header">
+                <div class="archive-browser" data-archive-chrome></div>
+                <div class="archive-masthead">
+                  <h3 id="video-catalog-title">YouTube</h3>
+                  <span class="archive-credit">Ибра Гим</span>
+                  <label class="archive-search"><span class="sr-only">Найти ролик</span><input id="video-search" type="search" placeholder="Найти ролик" autocomplete="off"></label>
+                </div>
               </header>
               <div class="video-catalog-body" data-monitor-scroll>
-                <div class="video-feature"></div>
+                <article class="watch-pane" aria-labelledby="watch-title">
+                  <h4 id="watch-title"></h4>
+                  <div class="video-feature"></div>
+                  <div class="watch-stats">
+                    <button class="watch-like" type="button" aria-pressed="false">Нравится <span class="watch-like-count"></span></button>
+                    <button class="watch-jump" type="button" aria-controls="watch-comments">Комментарии <span class="watch-jump-count"></span></button>
+                    <p class="watch-views"><strong></strong> <span>просмотров</span> <small class="watch-demo">демо</small></p>
+                  </div>
+                  <details class="watch-description">
+                    <summary>Описание</summary>
+                    <p></p>
+                  </details>
+                  <section class="watch-comments" id="watch-comments" aria-labelledby="watch-comments-title">
+                    <header>
+                      <h5 id="watch-comments-title">Комментарии <span class="watch-comment-count"></span></h5>
+                      <span class="watch-demo">Демо-активность</span>
+                    </header>
+                    <form class="watch-comment-form">
+                      <input name="comment" aria-label="Комментарий" placeholder="Ваш комментарий" maxlength="240" required autocomplete="off">
+                      <button type="submit">Добавить</button>
+                    </form>
+                    <ul class="watch-comment-list" aria-label="Комментарии к ролику"></ul>
+                    <p class="sr-only watch-comment-status" role="status"></p>
+                  </section>
+                </article>
                 <section class="video-playlist" aria-labelledby="video-playlist-title">
                   <h4 id="video-playlist-title">Другие видео</h4>
                   <ul class="video-list"></ul>
+                  <p class="archive-empty video-empty" hidden>Ролики не найдены.</p>
                 </section>
               </div>
             </section>
             <section class="screen-program monitor-catalog photo-catalog" id="photo-catalog" data-monitor-catalog="photo" aria-labelledby="photo-catalog-title" hidden>
-              <header class="catalog-bar">
-                <button class="catalog-back" type="button" data-close-catalog>Портфолио</button>
-                <h3 id="photo-catalog-title">Фотоархив</h3>
-                <span class="catalog-count" data-photo-count></span>
+              <header class="archive-header">
+                <div class="archive-browser" data-archive-chrome></div>
+                <div class="archive-masthead">
+                  <h3 id="photo-catalog-title">Pinterest</h3>
+                  <span class="archive-credit">Ибра Гим</span>
+                  <label class="archive-search"><span class="sr-only">Найти фото</span><input id="photo-search" type="search" placeholder="Найти фото" autocomplete="off"></label>
+                </div>
               </header>
               <div class="photo-catalog-body" data-monitor-scroll>
-                <div class="photo-feed"></div>
+                <aside class="photo-board" aria-label="Доски фотоархива">
+                  <h4>Доски</h4>
+                  <button type="button" data-photo-board="all" aria-pressed="true">Все фото <span data-photo-count>21</span></button>
+                  <button type="button" data-photo-board="saved" aria-pressed="false">Сохранённые <span data-saved-count>0</span></button>
+                </aside>
+                <div class="photo-results">
+                  <div class="photo-feed"></div>
+                  <p class="archive-empty photo-empty" hidden></p>
+                </div>
               </div>
             </section>
             <section class="screen-program monitor-catalog channel-catalog" id="channel-catalog" data-monitor-catalog="channel" aria-labelledby="channel-catalog-title" hidden>
@@ -198,7 +238,6 @@
               </div>
             </section>
           </div>
-          <span class="crt-glass" aria-hidden="true"></span>
           <span class="crt-reflection" aria-hidden="true"></span>
           <span class="crt-switch-line" aria-hidden="true"></span>
         </div>
@@ -275,10 +314,24 @@
     </div>
   </main>
 
+  <template id="archive-browser-controls">
+    <nav class="archive-tabs" aria-label="Вкладки портфолио">
+      <button class="archive-tab" type="button" data-open-catalog="video" aria-controls="video-catalog"><span aria-hidden="true"></span>YouTube</button>
+      <button class="archive-tab" type="button" data-open-catalog="photo" aria-controls="photo-catalog"><span aria-hidden="true"></span>Pinterest</button>
+    </nav>
+    <div class="archive-address-bar">
+      <button class="catalog-back" type="button" data-close-catalog>Портфолио</button>
+      <p class="archive-address"></p>
+    </div>
+  </template>
+
   <svg class="svg-filters" aria-hidden="true" width="0" height="0">
-    <clipPath id="crt-aperture" clipPathUnits="objectBoundingBox">
-      <path d="M .052 .039 Q .5 -.023 .948 .039 Q .988 .047 .992 .105 Q 1.008 .5 .992 .895 Q .988 .951 .948 .961 Q .5 1.023 .052 .961 Q .012 .951 .008 .895 Q -.008 .5 .008 .105 Q .012 .047 .052 .039 Z"/>
-    </clipPath>
+    <defs>
+      <filter id="crt-fisheye" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage href="assets/crt-displacement.png" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="bend"/>
+        <feDisplacementMap in="SourceGraphic" in2="bend" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
   </svg>
 
   <dialog class="media-viewer" id="media-viewer" aria-labelledby="viewer-title">
