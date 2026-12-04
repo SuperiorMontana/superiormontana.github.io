@@ -15,6 +15,32 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let current = 0;
   let switching = false;
+  let noiseTimer;
+  let inView = false;
+
+  function showInterference() {
+    if (!motion.matches && !document.hidden) crt.dataset.interference = "";
+  }
+
+  function scheduleInterference() {
+    clearTimeout(noiseTimer);
+    if (!inView || document.hidden || motion.matches) return;
+    noiseTimer = setTimeout(() => {
+      if (!switching && !crt.closest(".monitor").dataset.crtBoot && !document.querySelector("dialog[open]")) showInterference();
+      scheduleInterference();
+    }, 14000 + Math.random() * 11000);
+  }
+
+  crt.querySelector(".crt-interference").addEventListener("animationend", () => { delete crt.dataset.interference; });
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    scheduleInterference();
+  }, { threshold: .35 }).observe(screen);
+  document.addEventListener("visibilitychange", scheduleInterference);
+  motion.addEventListener("change", () => {
+    delete crt.dataset.interference;
+    scheduleInterference();
+  });
 
   const lens = document.querySelector("#crt-fisheye");
   const field = lens.querySelector("feImage");
@@ -96,6 +122,8 @@
       ], { duration: 170, easing: "cubic-bezier(.36,0,.65,1)", fill: "forwards" }).finished;
       const outgoing = picture.getAnimations();
       select(index);
+      showInterference();
+      scheduleInterference();
       const incoming = picture.animate([
         { transform: "scaleY(.002)", opacity: 0 },
         { transform: "scaleY(.05)", opacity: .44, offset: .22 },
@@ -136,10 +164,10 @@
   }
   const film = crt.querySelector(".film-program");
   const films = [
-    ["her", "Она", "2013 · Спайк Джонз", "Одинокий писатель влюбляется в Саманту, голос своей новой операционной системы."],
+    ["nowhere", "Нигде", "1997 · Грегг Араки", "День и ночь в жизни подростков из Лос-Анджелеса, где вечеринки соседствуют с одиночеством и сюрреализмом."],
+    ["slc-punk", "Панк из Солт-Лейк-Сити", "1998 · Джеймс Мерендино", "Стиво и Боб прожигают молодость в панк-тусовке Солт-Лейк-Сити и выясняют, чего стоит их бунт."],
     ["biutiful", "Бьютифул", "2010 · Алехандро Гонсалес Иньярриту", "Узнав о тяжёлой болезни, Уксбаль пытается устроить будущее своих детей в Барселоне."],
     ["the-doom-generation", "Поколение игры DOOM", "1995 · Грегг Араки", "Двое подростков подбирают незнакомца, и их поездка превращается в бегство по ночной Америке."],
-    ["nowhere", "Нигде", "1997 · Грегг Араки", "День и ночь в жизни подростков из Лос-Анджелеса, где вечеринки соседствуют с одиночеством и сюрреализмом."],
     ["breathless", "На последнем дыхании", "1960 · Жан-Люк Годар", "Угонщик Мишель скрывается от полиции в Париже и пытается уговорить Патрицию уехать с ним."],
     ["lost-in-translation", "Трудности перевода", "2003 · София Коппола", "Американский актёр и молодая женщина знакомятся в токийском отеле и находят друг в друге близкого человека."],
     ["drive-my-car", "Сядь за руль моей машины", "2021 · Рюсукэ Хамагути", "Режиссёр ставит Чехова в Хиросиме и постепенно сближается с девушкой, которой поручено водить его машину."],
@@ -212,7 +240,7 @@
     if (crt.dataset.program !== "film") return;
     crt.removeEventListener("monitor-program", loadFilmArtwork);
     for (const [index, poster] of Array.from(filmCovers.children).entries()) {
-      poster.src = posterSrc(films[[1, 3, 0][index]][0]);
+      poster.src = posterSrc(films[[2, 1, 0][index]][0]);
     }
     setFilmBackdrop(films[0][0]);
     for (const [position, [slug, title]] of films.entries()) {

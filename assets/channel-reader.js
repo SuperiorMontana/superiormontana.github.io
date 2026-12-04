@@ -10,9 +10,13 @@
   const monogram = catalog.querySelector(".channel-monogram");
   const source = window.portfolioChannel ?? {};
   const channels = source.channels ?? [source];
-  const contact = document.querySelector(".contact-telegram").href;
   const feeds = new Map();
   const rows = new Map();
+  const chats = [];
+  let openComments;
+  let chatCursor = 0;
+  let chatTimer;
+  let inView = false;
   let activeFeed;
 
   function element(tag, value = "", className = "") {
@@ -292,9 +296,44 @@
     parent.append(picture);
   }
 
-  function appendComment(card) {
+  function closeComments() {
+    if (!openComments) return;
+    const { button, panel, thread } = openComments;
+    thread.enable(false);
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    openComments = null;
+  }
+
+  function appendComment(card, post) {
+    const postPath = new URL(post.url).pathname.toLowerCase();
+    const topic = `telegram${postPath.replaceAll("/", "-")}`;
     const footer = element("footer", "", "channel-post-footer");
-    footer.append(sourceLink("Написать комментарий", contact, "channel-comment-link"));
+    const button = control("Написать комментарий", "channel-comment-link");
+    const panel = element("section", "", "channel-comments");
+    panel.id = `comments-${topic}`;
+    panel.setAttribute("aria-label", "Комментарии к публикации");
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", panel.id);
+    let thread;
+    button.addEventListener("click", () => {
+      const closing = openComments?.button === button;
+      closeComments();
+      if (closing) return;
+      if (!thread) {
+        thread = window.portfolioCommunity.mount(panel);
+        thread.select(topic);
+      }
+      openComments = { button, panel, thread };
+      panel.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      syncComments();
+      const input = panel.querySelector("input");
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    footer.append(button, panel);
     card.append(footer);
   }
 
@@ -326,30 +365,56 @@
           if (link) card.append(link);
         }
       }
-      if (!post.sticker) appendComment(card);
+      if (!post.sticker && post.url) appendComment(card, post);
       list.append(card);
     }
     return list;
   }
 
   function fillAvatar(node, entry) {
-    node.textContent = entry.initials || entry.title?.[0] || "ИГ";
+    const initials = entry.initials || entry.title?.[0] || "ИГ";
+    node.textContent = initials;
     if (entry.avatar) {
       node.replaceChildren();
       attachPicture(node, { src: entry.avatar, width: 100, height: 100 }, "");
+      const picture = node.firstElementChild;
+      picture.addEventListener("error", () => {
+        if (node.contains(picture)) node.textContent = initials;
+      }, { once: true });
     }
+  }
+
+  function syncComments() {
+    openComments?.thread.enable(inView && !catalog.hidden && !document.hidden && !catalog.hasAttribute("data-list-open"));
+  }
+
+  function syncChatPreview() {
+    clearTimeout(chatTimer);
+    if (!chats.length || !inView || catalog.hidden || document.hidden || !sidebar.getClientRects().length) return;
+    chatTimer = setTimeout(() => {
+      const chat = chats[chatCursor++ % chats.length];
+      chat.message = (chat.message + 1) % chat.entry.lines.length;
+      chat.copy.textContent = chat.entry.lines[chat.message];
+      for (const { row } of chats) delete row.dataset.incoming;
+      chat.row.parentElement.firstElementChild.after(chat.row);
+      chat.row.dataset.incoming = "";
+      syncChatPreview();
+    }, 8500 + Math.random() * 6500);
   }
 
   function setMobileNav(open) {
     catalog.toggleAttribute("data-list-open", open);
     mobileNav.setAttribute("aria-expanded", String(open));
     mobileNav.textContent = open ? "Лента" : "Каналы";
+    syncComments();
+    syncChatPreview();
   }
 
   function showChannel(channel) {
     if (activeFeed) {
       activeFeed.top = pane.scrollTop;
       pauseVideos();
+      closeComments();
     }
     let feed = feeds.get(channel);
     if (!feed) {
@@ -369,17 +434,21 @@
 
   function navigationGroup(title, entries, previewsOnly = false) {
     const group = element("section", "", "channel-nav-group");
-    group.append(element("h3", title));
+    const titlebar = element("h3", title);
+    if (previewsOnly) titlebar.append(element("small", "скетчи"));
+    group.append(titlebar);
     for (const entry of entries) {
       const avatar = element("span", "", "channel-monogram");
       avatar.setAttribute("aria-hidden", "true");
       fillAvatar(avatar, entry);
       const contents = element("div", "", "channel-preview-copy");
       contents.append(element("strong", entry.title || source.title));
-      if (entry.preview) contents.append(element("p", entry.preview));
+      const preview = element("p", entry.preview || entry.lines?.[0] || "");
+      if (preview.textContent) contents.append(preview);
       if (previewsOnly) {
         const row = element("div", "", "channel-nav-row channel-chat-preview");
         row.append(avatar, contents);
+        chats.push({ entry, row, message: 0, copy: preview });
         group.append(row);
         continue;
       }
@@ -395,6 +464,13 @@
       rows.set(entry, row);
       group.append(row);
     }
+    if (previewsOnly) {
+      const credits = element("a", "Авторы фото", "channel-avatar-credits");
+      credits.href = "assets/channel-avatar-credits.txt";
+      credits.target = "_blank";
+      credits.rel = "noopener noreferrer";
+      group.append(credits);
+    }
     sidebar.append(group);
   }
 
@@ -408,6 +484,17 @@
       if (source.fictionalChats?.length) navigationGroup("Чаты", source.fictionalChats, true);
       showChannel(channels.find(channel => channel.handle === source.defaultChannel) || channels[0]);
     }
+    syncComments();
+    syncChatPreview();
+  });
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncComments();
+    syncChatPreview();
+  }).observe(catalog);
+  document.addEventListener("visibilitychange", () => {
+    syncComments();
+    syncChatPreview();
   });
   pane.addEventListener("play", ({ target }) => pauseVideos(target), true);
 })();

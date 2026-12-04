@@ -240,16 +240,83 @@ a { color: inherit; }
 .light-cameras { --light: url("assets/glow-cameras.webp"); }
 .light-laptop { --light: url("assets/glow-laptop.webp"); }
 
+.scene-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.light-reels::after {
+  background:
+    radial-gradient(ellipse 4% 2.4% at 12.6% 46.5%, #fff0c9b8, #ffdb9c35 61%, transparent 100%),
+    radial-gradient(ellipse 10% 18% at 13% 51%, #ffd29439, transparent 96%),
+    radial-gradient(ellipse 18% 20% at 15% 72%, #f8b86d29, transparent 96%);
+  mix-blend-mode: screen;
+  animation: lamp-flicker 2.65s ease-in-out infinite paused;
+}
+
+.light-laptop::after {
+  clip-path: polygon(78.9% 51.1%, 90.9% 54.45%, 88.5% 69.7%, 76.55% 64.8%);
+  background:
+    repeating-linear-gradient(180deg, #998c7718 0 1px, transparent 1px 3px),
+    linear-gradient(147deg, #edf9ff 34%, #fffdf6 57%, #fff0d6 83%);
+  animation: laptop-flicker 1.8s ease-in-out infinite paused;
+}
+
+.light-cameras::after {
+  background:
+    radial-gradient(ellipse 1% .75% at 52.56% 65.7%, #fffefe 18%, #d7ecff9c 64%, transparent 97%),
+    radial-gradient(ellipse 5% 2.6% at 52.56% 65.7%, #f4fbffe6, #adc9f441 39%, transparent 86%),
+    radial-gradient(ellipse 6% 11% at 52.56% 65.7%, #e5f1ff9f, #a4cae628 37%, transparent 92%);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
 .crt:has(.category-video:focus-visible) .light-reels,
 .crt:has(.category-photo:focus-visible) .light-cameras,
 .crt:has(.category-design:focus-visible) .light-laptop {
   opacity: 1;
 }
 
+.crt:has(.category-video:focus-visible) .light-reels::after,
+.crt:has(.category-design:focus-visible) .light-laptop::after { animation-play-state: running; }
+.crt:has(.category-photo:focus-visible) .light-cameras::after { animation: camera-flash 550ms ease-out both; }
+
 @media (hover: hover) {
   .crt:has(.category-video:hover) .light-reels,
   .crt:has(.category-photo:hover) .light-cameras,
   .crt:has(.category-design:hover) .light-laptop { opacity: 1; }
+  .crt:has(.category-video:hover) .light-reels::after,
+  .crt:has(.category-design:hover) .light-laptop::after { animation-play-state: running; }
+  .crt:has(.category-photo:hover) .light-cameras::after { animation: camera-flash 550ms ease-out both; }
+}
+
+@keyframes lamp-flicker {
+  0%, 100% { opacity: .63; }
+  22% { opacity: .85; }
+  39% { opacity: .42; }
+  48% { opacity: .74; }
+  69% { opacity: .57; }
+  82% { opacity: .76; }
+}
+
+@keyframes laptop-flicker {
+  0%, 100% { opacity: .89; }
+  22% { opacity: .78; }
+  35% { opacity: .96; }
+  52% { opacity: .8; }
+  80% { opacity: .93; }
+}
+
+@keyframes camera-flash {
+  0%, 17% { opacity: 0; }
+  37% { opacity: .92; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-light.scene-light::after { animation: none !important; }
 }
 
 .crt-frame {

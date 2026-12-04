@@ -58,6 +58,13 @@
   font-weight: 700;
   text-shadow: 0 1px #fff;
 }
+.channel-nav-group h3 small { float: inline-end; color: #455e78; font-size: .96em; font-weight: 400; }
+.channel-avatar-credits { display: inline-block; margin: .6em .8em; color: var(--feed-link); font-size: .83em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .channel-chat-preview[data-incoming] { animation: channel-message 800ms ease-out; }
+}
+@keyframes channel-message { from { background: #c6dff3; } to { background: #f0f3f6; } }
 .channel-nav-row {
   display: flex;
   align-items: center;
@@ -166,10 +173,14 @@ button.channel-nav-row:not([aria-current]):hover { background: #ddeaf7; }
   align-items: center;
   gap: 9px;
   min-height: 38px;
+  width: 100%;
   padding: 7px var(--post-padding);
+  border: 0;
+  background: transparent;
   color: var(--feed-link);
   font-size: .93em;
-  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
 }
 .channel-comment-link::before {
   content: "";
@@ -180,6 +191,15 @@ button.channel-nav-row:not([aria-current]):hover { background: #ddeaf7; }
 }
 .channel-comment-link:hover { background: #e2edf7; }
 .channel-comment-link:focus-visible { outline-offset: -2px; }
+.channel-comments { padding: 0 var(--post-padding) .7em; color: var(--feed-text); }
+.channel-comments .community-nickname, .channel-comments .community-status, .channel-comments time { color: var(--feed-muted); }
+.channel-comments .community-list li { border-color: #dce5ef; }
+.channel-comments .community-form input { border-color: #a7b9cd; }
+.channel-comments .community-form button, .channel-comments .community-more {
+  border-color: #9aafc4;
+  background: linear-gradient(#fff, #e6eff9 48%, #d7e5f2 52%, #e0eaf4);
+  color: #244769;
+}
 
 .channel-article-media { display: block; width: 100%; height: auto; margin: 0; }
 .channel-emoji-mosaic { width: min(calc(100% - 28px), 250px); height: auto; margin: 8px var(--post-padding); }

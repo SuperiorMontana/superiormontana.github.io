@@ -6,116 +6,114 @@
   const viewer = document.querySelector("#media-viewer");
   const viewCount = catalog.querySelector(".watch-views strong");
   const buttons = [...catalog.querySelectorAll(".watch-reaction")];
-  const form = catalog.querySelector(".watch-comment-form");
-  const list = catalog.querySelector(".watch-comment-list");
   const commentCount = catalog.querySelector(".watch-comment-count");
-  const status = catalog.querySelector(".watch-comment-status");
+  const asides = catalog.querySelector(".watch-asides");
+  const voteStatus = catalog.querySelector(".watch-vote-status");
   const format = new Intl.NumberFormat("ru-RU");
-  const reactionsKey = "portfolio.video-reactions";
-  const stories = {
-    "alisa-sanya": ["свет автоматов красиво ложится на крупные планы", "двое в кадре, а внимание всё равно по очереди у каждого"],
-    nastya: ["круто, что взгляд здесь важнее действия", "вот этот кадр с рукой у лица хочется пересмотреть"],
-    "electroclash-vhs": ["VHS-фактура прямо в тему", "силуэт на светлом фоне считывается с первого кадра"],
-    "dristal-castle": ["зелёный оттенок тащит весь тизер", "нравится, как дату поставили прямо в кадр"],
-    lkjdfg: ["два силуэта у стены — очень точный кадр", "коротко и спокойно, хочется пересмотреть ещё раз"]
+  const samples = {
+    "alisa-sanya": ["это что за сайдквест на заправке ахах", "клип под osamason без osamason. забрал в мудборд", "неон им реально третьего перса сыграл"],
+    nastya: ["настя одним взглядом весь кадр забрала", "эта пауза на крупняке ну оч жёсткая", "включил ради фона, залип на лицо. гг"],
+    "electroclash-vhs": ["у той кассеты точно была какая-то своя жизнь", "грязнулька на vhs, как завещали", "сюда бы раннего bladee и уже ночь пропала"],
+    "dristal-castle": ["дристал это уже лор, зелёный свет добил", "вышел из монтажки чисто болотный рейв", "28.02 высветилось и я уже ищу где вписка"],
+    lkjdfg: ["название будто клаву уронили, а кадр вообще серьёзный", "17 сек и всё? алё я только вкатился", "два силуэта на стене и вайб как на старом сниппете xaviersobased"]
   };
-  const demo = [
-    ["@tihiy_kadr", "люблю, когда короткая работа оставляет настроение"],
-    ["@kadr_za_kadrom", "поймал себя на том, что нажал пересмотреть"],
-    ["@plan_03", "сохранил как референс на цвет и свет"],
-    ["@montazhka", "хорошо чувствуется ритм, даже на коротком отрезке"],
-    ["@analog_sreda", "кадр запоминается сразу"],
-    ["@plenka_35", "зашёл за фото, остался смотреть ролики"],
-    ["@mezhdu_dublyami", "из тех работ, где хочется остановить кадр"]
-  ];
-
-  const clips = window.portfolioMedia.videos;
-  const states = new Map(clips.map((clip, index) => {
-    const [first, second] = stories[clip.slug] || ["хороший кадр", "хочется пересмотреть ещё раз"];
-    const offset = index % 3;
-    return [clip.slug, {
-      slug: clip.slug,
-      views: 1371 + index * 412,
-      reactions: { like: 83 + index * 27, dislike: 4 + index * 2 },
-      tick: 0,
-      nextComment: 0,
-      messages: [],
-      sample: [["@vid_s_okna", second], ...demo.slice(offset), ...demo.slice(0, offset)],
-      first
-    }];
-  }));
-
-  const reactions = new Map();
+  const nicknames = ["@битыйпиксель", "@грязныйloop", "@кассета07"];
+  const states = new Map(window.portfolioMedia.videos.map(clip => [`video-${clip.slug}`, {
+    notes: samples[clip.slug] || [], shown: 1, stats: null, voting: false, viewed: false
+  }]));
+  const oldReactions = new Map();
   try {
-    const saved = localStorage.getItem(reactionsKey);
+    const saved = localStorage.getItem("portfolio.video-reactions");
     const entries = saved === null ?
       JSON.parse(localStorage.getItem("portfolio.video-likes") || "[]").map(slug => [slug, "like"]) :
       Object.entries(JSON.parse(saved));
-    for (const [slug, vote] of entries) {
-      if (states.has(slug) && (vote === "like" || vote === "dislike")) reactions.set(slug, vote);
+    for (const [slug, choice] of entries) {
+      if (states.has(`video-${slug}`) && ["like", "dislike"].includes(choice)) oldReactions.set(`video-${slug}`, choice);
     }
-  } catch { /* Reactions can still be changed for the current visit. */ }
+  } catch { /* Continue with shared activity if old storage is unavailable. */ }
 
-  let current;
+  let topic;
   let visible = false;
   let timer;
 
-  function counts() {
-    viewCount.textContent = format.format(current.views);
-    const selected = reactions.get(current.slug);
+  function paint() {
+    const state = states.get(topic);
+    viewCount.textContent = state.stats ? format.format(state.stats.views) : "—";
     for (const button of buttons) {
       const { reaction } = button.dataset;
-      const pressed = selected === reaction;
-      button.setAttribute("aria-pressed", String(pressed));
-      button.querySelector(".watch-reaction-count").textContent = format.format(current.reactions[reaction] + Number(pressed));
+      button.disabled = !state.stats || state.voting;
+      button.setAttribute("aria-pressed", String(state.stats?.reaction === reaction));
+      const count = reaction === "like" ? state.stats?.likes : state.stats?.dislikes;
+      button.querySelector(".watch-reaction-count").textContent = count == null ? "—" : format.format(count);
     }
   }
 
-  function commentNode(message, fresh) {
+  function clearLegacy(savedTopic) {
+    if (!oldReactions.delete(savedTopic)) return;
+    try {
+      localStorage.setItem("portfolio.video-reactions", JSON.stringify(Object.fromEntries(
+        Array.from(oldReactions, ([key, choice]) => [key.slice(6), choice]))));
+    } catch { /* The shared choice is still saved. */ }
+  }
+
+  const community = window.portfolioCommunity.mount(catalog.querySelector(".community-thread"), (data, updatedTopic) => {
+    const state = states.get(updatedTopic);
+    state.stats = data.stats;
+    if (topic === updatedTopic) {
+      commentCount.textContent = format.format(data.count);
+      paint();
+    }
+    if (state.stats.reaction) clearLegacy(updatedTopic);
+    if (!state.voting && oldReactions.has(updatedTopic)) setReaction(updatedTopic, oldReactions.get(updatedTopic));
+  });
+
+  function aside(text, index, fresh) {
     const row = document.createElement("li");
     row.className = "watch-comment";
     row.toggleAttribute("data-fresh", fresh);
     const author = document.createElement("strong");
-    author.textContent = message.author;
-    const stamp = document.createElement("time");
-    stamp.dateTime = new Date(message.at).toISOString();
-    const minutes = Math.floor((Date.now() - message.at) / 60000);
-    stamp.textContent = minutes > 0 ? `${minutes} мин назад` : "сейчас";
-    const text = document.createElement("p");
-    text.textContent = message.text;
-    row.append(author, stamp, text);
+    author.textContent = nicknames[index];
+    const label = document.createElement("small");
+    label.textContent = "скетч";
+    const line = document.createElement("p");
+    line.textContent = text;
+    row.append(author, label, line);
     return row;
   }
 
-  function addComment(author, text) {
-    const message = { author, text, at: Date.now() };
-    current.messages.unshift(message);
-    list.prepend(commentNode(message, true));
-    updateCommentCount();
-  }
-
-  function updateCommentCount() {
-    commentCount.textContent = current.messages.length;
-  }
-
-  function advance() {
-    current.tick++;
-    current.views += 3 + (current.tick % 6);
-    if (current.tick % 2 === 0) current.reactions.like++;
-    if (current.tick % 9 === 0) current.reactions.dislike++;
-    counts();
-    if (current.tick % 3 === 0 && current.nextComment < current.sample.length) {
-      const [author, text] = current.sample[current.nextComment++];
-      addComment(author, text);
-    }
-  }
-
   function sync() {
-    if (current && visible && !catalog.hidden && !viewer.open && !document.hidden) {
-      if (!timer) timer = setInterval(advance, 2450);
-    } else {
-      clearInterval(timer);
-      timer = undefined;
+    const showing = Boolean(topic && visible && !catalog.hidden && !viewer.open && !document.hidden);
+    community.enable(showing);
+    clearTimeout(timer);
+    const state = states.get(topic);
+    if (!showing || state.shown >= state.notes.length) return;
+    timer = setTimeout(() => {
+      asides.prepend(aside(state.notes[state.shown], state.shown, true));
+      state.shown++;
+      sync();
+    }, 8500 + Math.random() * 6000);
+  }
+
+  async function setReaction(target, choice) {
+    const state = states.get(target);
+    if (state.voting) return;
+    state.voting = true;
+    if (target === topic) {
+      voteStatus.hidden = true;
+      paint();
+    }
+    try {
+      const data = await community.write({ action: "reaction", choice }, target);
+      state.stats = data.stats;
+      clearLegacy(target);
+    } catch {
+      if (target === topic) {
+        voteStatus.hidden = false;
+        voteStatus.textContent = "Реакция не сохранилась. Попробуйте ещё раз.";
+      }
+    } finally {
+      state.voting = false;
+      if (target === topic) paint();
     }
   }
 
@@ -125,43 +123,30 @@
   }).observe(catalog);
 
   crt.addEventListener("portfolio-video-selected", ({ detail }) => {
-    current = states.get(detail.slug);
-    if (!current.messages.length) {
-      current.messages.push({ author: "@prosto_smotru", text: current.first, at: Date.now() - 45000 });
-    }
-    list.replaceChildren(...current.messages.map(message => commentNode(message, false)));
-    updateCommentCount();
-    status.textContent = "";
-    form.reset();
-    counts();
+    topic = `video-${detail.slug}`;
+    const state = states.get(topic);
+    commentCount.textContent = "";
+    voteStatus.hidden = true;
+    asides.replaceChildren(...state.notes.slice(0, state.shown).map((text, index) => aside(text, index, false)).reverse());
+    paint();
+    community.select(topic);
     sync();
   });
 
   for (const button of buttons) {
     button.addEventListener("click", () => {
-      if (!current) return;
-      const { reaction } = button.dataset;
-      if (reactions.get(current.slug) === reaction) reactions.delete(current.slug);
-      else reactions.set(current.slug, reaction);
-      try { localStorage.setItem(reactionsKey, JSON.stringify(Object.fromEntries(reactions))); } catch { /* Keep the local state. */ }
-      counts();
+      const selected = states.get(topic)?.stats?.reaction;
+      setReaction(topic, selected === button.dataset.reaction ? null : button.dataset.reaction);
     });
   }
 
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    const input = form.elements.namedItem("comment");
-    const text = input.value.trim();
-    if (!current || !text) return;
-    addComment("Вы", text);
-    form.reset();
-    status.textContent = "Комментарий добавлен в эту демонстрацию.";
-  });
-
-  crt.addEventListener("portfolio-video-viewed", () => {
-    if (!current) return;
-    current.views++;
-    counts();
+  crt.addEventListener("portfolio-video-viewed", async ({ detail }) => {
+    const playedTopic = `video-${detail.slug}`;
+    const state = states.get(playedTopic);
+    if (state.viewed) return;
+    state.viewed = true;
+    try { await community.write({ action: "view" }, playedTopic); }
+    catch { state.viewed = false; }
   });
   crt.addEventListener("monitor-program", sync);
   document.addEventListener("visibilitychange", sync);

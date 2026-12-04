@@ -246,8 +246,8 @@ if (!CSS.supports("animation-timeline: view()")) {
       const amount = section === monitor ? (position - .1) / .77 : (position - .14) / .44;
       const progress = reducedMotion.matches ? 0 : Math.max(0, Math.min(1, amount));
       if (section === monitor) {
-        section.style.setProperty("--reflection-offset", `${progress * 417 - 135}%`);
-        section.style.setProperty("--reflection-strength", String(Math.min(progress * 5, (1 - progress) * 5, .82)));
+        section.style.setProperty("--reflection-offset", `${progress * 161 - 68}%`);
+        section.style.setProperty("--reflection-strength", String(Math.min(progress * .74, (1 - progress) * .61, .22)));
       } else {
         section.style.setProperty("--journal-sweep", `${progress * 335 - 135}%`);
         section.style.setProperty("--journal-light", String(Math.min(progress * 4, (1 - progress) * 4, 1)));

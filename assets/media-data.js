@@ -3,10 +3,10 @@ window.portfolioMedia = {
     {
       "slug": "alisa-sanya",
       "name": "Alisa + Sanya",
-      "description": "Парный видеопортрет Алисы и Сани на фоне игровых автоматов. Цветной свет и крупные планы собирают два взгляда в один эпизод.",
+      "description": "алиса и саня залутали весь неон. автоматам досталась роль массовки.",
       "file": "gallery-video-alisa-sanya.mp4",
-      "poster": "gallery-video-alisa-sanya-poster.webp",
-      "thumb": "gallery-video-alisa-sanya-thumb.webp",
+      "poster": "gallery-video-alisa-sanya-night-poster.webp",
+      "thumb": "gallery-video-alisa-sanya-night-thumb.webp",
       "duration": 36,
       "width": 1920,
       "height": 1080
@@ -14,7 +14,7 @@ window.portfolioMedia = {
     {
       "slug": "nastya",
       "name": "Настя",
-      "description": "Короткий портрет Насти. Камера держится близко, оставляя в кадре взгляд, жесты и свет на лице.",
+      "description": "настя в крупняке. ловим взгляд и жесты, пока свет делает своё.",
       "file": "gallery-video-nastya.mp4",
       "poster": "gallery-video-nastya-poster.webp",
       "thumb": "gallery-video-nastya-thumb.webp",
@@ -25,7 +25,7 @@ window.portfolioMedia = {
     {
       "slug": "electroclash-vhs",
       "name": "Электроклэш VHS",
-      "description": "Видеопортрет в фактуре VHS. Мягкое изображение, тёмный силуэт и сухой фронтальный кадр отсылают к аналоговой записи.",
+      "description": "силуэт, vhs и плёнка с характером. грязнулька на фронталку.",
       "file": "gallery-video-electroclash-vhs.mp4",
       "poster": "gallery-video-electroclash-vhs-poster.webp",
       "thumb": "gallery-video-electroclash-vhs-thumb.webp",
@@ -36,7 +36,7 @@ window.portfolioMedia = {
     {
       "slug": "dristal-castle",
       "name": "Дристал Кастле",
-      "description": "Тизер с зелёным светом, пузырьками и крупной типографикой. Дата 28.02 становится частью композиции кадра.",
+      "description": "28.02 всплыло в зелёной жиже. тот самый тизер дристал кастле.",
       "file": "gallery-video-dristal-castle.mp4",
       "poster": "gallery-video-dristal-castle-poster.webp",
       "thumb": "gallery-video-dristal-castle-thumb.webp",
@@ -47,7 +47,7 @@ window.portfolioMedia = {
     {
       "slug": "lkjdfg",
       "name": "lkjdfg",
-      "description": "Семнадцатисекундная зарисовка с двумя фигурами у кирпичной стены. Сдержанная палитра оставляет внимание на движении в кадре.",
+      "description": "двое у кирпича, 17 сек. название приклеилось с клавы.",
       "file": "gallery-video-lkjdfg.mp4",
       "poster": "gallery-video-lkjdfg-poster.webp",
       "thumb": "gallery-video-lkjdfg-thumb.webp",
@@ -63,7 +63,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-01.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Два портрета на ночной заправке Signal"
+      "alt": "Два портрета на ночной заправке Signal",
+      "caption": "ночной лут на signal"
     },
     {
       "name": "DSC05154",
@@ -71,7 +72,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-02.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Две модели на фоне вывески ночной заправки"
+      "alt": "Две модели на фоне вывески ночной заправки",
+      "caption": "на неоне как у себя на районе"
     },
     {
       "name": "DSC05126",
@@ -79,7 +81,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-03.webp",
       "width": 1280,
       "height": 1920,
-      "alt": "Вертикальный портрет двух моделей на заправке"
+      "alt": "Вертикальный портрет двух моделей на заправке",
+      "caption": "два главных перса заправки"
     },
     {
       "name": "DSC05180",
@@ -87,7 +90,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-04.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Модели в чёрном под вывеской Signal"
+      "alt": "Модели в чёрном под вывеской Signal",
+      "caption": "нпс свернули мимо signal"
     },
     {
       "name": "DSC05111",
@@ -95,7 +99,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-05.webp",
       "width": 1280,
       "height": 1920,
-      "alt": "Вертикальный кадр с двумя моделями на заправке"
+      "alt": "Вертикальный кадр с двумя моделями на заправке",
+      "caption": "заехали за бензом, забрали весь кадр"
     },
     {
       "name": "Саня",
@@ -103,7 +108,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-06.webp",
       "width": 1486,
       "height": 1920,
-      "alt": "Портрет Сани с контровым светом"
+      "alt": "Портрет Сани с контровым светом",
+      "caption": "саня вышел в контровик. всё, катка его"
     },
     {
       "name": "DSC05452-2",
@@ -111,7 +117,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-07.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Две модели в меховых шапках на белом фоне"
+      "alt": "Две модели в меховых шапках на белом фоне",
+      "caption": "меховая пати, сервак белый"
     },
     {
       "name": "DSC05699-2",
@@ -119,7 +126,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-08.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Фронтальный портрет в тёмной меховой шапке"
+      "alt": "Фронтальный портрет в тёмной меховой шапке",
+      "caption": "на максималках даже без цвета"
     },
     {
       "name": "DSC05686-2",
@@ -127,7 +135,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-09.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Портрет в меховой шапке в три четверти"
+      "alt": "Портрет в меховой шапке в три четверти",
+      "caption": "меховой билд открыт"
     },
     {
       "name": "DSC05540-2",
@@ -135,7 +144,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-10.webp",
       "width": 1280,
       "height": 1920,
-      "alt": "Крупный план двух моделей в меховых шапках"
+      "alt": "Крупный план двух моделей в меховых шапках",
+      "caption": "когда у обоих выпал один и тот же лут"
     },
     {
       "name": "DSC05731",
@@ -143,7 +153,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-11.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Портрет в светлой меховой шапке"
+      "alt": "Портрет в светлой меховой шапке",
+      "caption": "у шапки свой спин-офф"
     },
     {
       "name": "полина",
@@ -151,7 +162,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-12.webp",
       "width": 1357,
       "height": 1920,
-      "alt": "Портрет Полины на контрастном светлом фоне"
+      "alt": "Портрет Полины на контрастном светлом фоне",
+      "caption": "полина и свет на фулл"
     },
     {
       "name": "DSC03477",
@@ -159,7 +171,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-13.webp",
       "width": 1920,
       "height": 1333,
-      "alt": "Портрет с голубой проекцией"
+      "alt": "Портрет с голубой проекцией",
+      "caption": "в каком это синем мире мы засейвились"
     },
     {
       "name": "DSC03495",
@@ -167,7 +180,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-14.webp",
       "width": 1920,
       "height": 1282,
-      "alt": "Портрет модели в очках в голубом свете"
+      "alt": "Портрет модели в очках в голубом свете",
+      "caption": "очки в режиме ночного видения"
     },
     {
       "name": "DSC00415",
@@ -175,7 +189,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-15.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Две модели в футболках VirginClvb на ночной съёмке"
+      "alt": "Две модели в футболках VirginClvb на ночной съёмке",
+      "caption": "virginclvb, ночной патч"
     },
     {
       "name": "DSC00188",
@@ -183,7 +198,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-16.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Портрет в чёрной шапке и футболке VirginClvb"
+      "alt": "Портрет в чёрной шапке и футболке VirginClvb",
+      "caption": "чёрная шапка, чёрная футболка, чистый билд"
     },
     {
       "name": "DSC00211",
@@ -191,7 +207,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-17.webp",
       "width": 1280,
       "height": 1920,
-      "alt": "Модель в светлой куртке на чёрном фоне"
+      "alt": "Модель в светлой куртке на чёрном фоне",
+      "caption": "куртка вышла из темноты одна"
     },
     {
       "name": "DSC00688 на афишу А3",
@@ -199,7 +216,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-18.webp",
       "width": 1357,
       "height": 1920,
-      "alt": "Две модели в красных куртках на афише"
+      "alt": "Две модели в красных куртках на афише",
+      "caption": "а3, красный дроп"
     },
     {
       "name": "Frame 20",
@@ -207,7 +225,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-19.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Кадр с круглой гирляндой и футболкой VirginClvb"
+      "alt": "Кадр с круглой гирляндой и футболкой VirginClvb",
+      "caption": "гирлянда замутила себе камео"
     },
     {
       "name": "Frame 21",
@@ -215,7 +234,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-20.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Модель у экрана в комнате с гирляндой"
+      "alt": "Модель у экрана в комнате с гирляндой",
+      "caption": "экран светит, мы зависли"
     },
     {
       "name": "Frame 22",
@@ -223,7 +243,8 @@ window.portfolioMedia = {
       "image": "gallery-photo-21.webp",
       "width": 1920,
       "height": 1280,
-      "alt": "Крупный портрет в тёплом свете"
+      "alt": "Крупный портрет в тёплом свете",
+      "caption": "тот самый тёплый крупняк"
     }
   ]
 };

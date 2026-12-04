@@ -158,7 +158,7 @@
   line-height: 1;
 }
 .archive-search { display: block; justify-self: end; width: min(100%, 320px); }
-.archive-search input, .watch-comment-form input {
+.archive-search input, .community-form input {
   width: 100%;
   min-width: 0;
   border: 1px solid #a7a198;
@@ -245,7 +245,7 @@
   gap: 5px 12px;
   padding: clamp(5px, .8cqw, 12px) 0;
 }
-.watch-reaction, .watch-comment-form button, .photo-board button, .photo-save {
+.watch-reaction, .community-form button, .community-more, .photo-board button, .photo-save {
   min-height: clamp(26px, 3cqw, 40px);
   padding: 3px .6em;
   border: 1px solid #a8a19a;
@@ -256,7 +256,8 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.watch-reaction:hover, .watch-comment-form button:hover, .photo-board button:hover, .photo-save:hover { background: #fff; }
+.watch-reaction:hover, .community-form button:hover, .community-more:hover, .photo-board button:hover, .photo-save:hover { background: #fff; }
+.watch-reaction:disabled, .community-form button:disabled, .community-more:disabled { opacity: .63; cursor: default; }
 .watch-reaction[aria-pressed="true"], .photo-save[aria-pressed="true"], .photo-board button[aria-pressed="true"] {
   border-color: #a24043;
   background: #f3e5e3;
@@ -288,14 +289,15 @@
 }
 .watch-comments h5 { margin: 0; font-size: 1em; }
 .watch-comment-count { margin-inline-start: .25em; color: #675a50; font-size: .85em; font-variant-numeric: tabular-nums; }
-.watch-demo { color: #725347; font-size: .83em; }
-.watch-comment-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4em; margin: .55em 0; }
-.watch-comment-form input { padding: 4px .62em; }
-.watch-comment-list { margin: 0; padding: 0; list-style: none; }
-.watch-comment { padding: .48em .05em; border-bottom: 1px solid #e8ded6; overflow-wrap: anywhere; }
-.watch-comment strong { color: #234f87; }
-.watch-comment time { margin-inline-start: .6em; color: #5b5149; font-size: .81em; }
-.watch-comment p { margin: .18em 0 0; }
+.community-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4em; margin: .55em 0; }
+.community-form input { padding: 4px .62em; }
+.community-nickname, .community-status, .watch-vote-status { margin: .45em 0; color: #564d47; font-size: .9em; }
+.community-list, .watch-asides { margin: 0; padding: 0; list-style: none; }
+.community-list li, .watch-comment { padding: .48em .05em; border-bottom: 1px solid #e7ded6; overflow-wrap: anywhere; }
+.community-list strong, .watch-comment strong { color: #234f87; }
+.community-list time, .watch-comment small { margin-inline-start: .6em; color: #5b5149; font-size: .82em; }
+.community-list p, .watch-comment p { margin: .18em 0 0; white-space: pre-wrap; }
+.community-more { margin-top: .6em; }
 @media (prefers-reduced-motion: no-preference) {
   .watch-comment[data-fresh] { animation: comment-in 350ms ease-out; }
 }

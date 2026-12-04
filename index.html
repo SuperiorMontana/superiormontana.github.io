@@ -6,21 +6,22 @@
   <meta name="theme-color" content="#121212">
   <meta name="description" content="Ибра Гим — визуальные концепции, арт-дирекция и съёмки для модных брендов.">
   <title>Ибра Гим — портфолио</title>
-  <link rel="stylesheet" href="styles.css?v=11">
-  <link rel="stylesheet" href="assets/monitor-channels.css?v=7">
-  <link rel="stylesheet" href="assets/media-gallery.css?v=4">
-  <link rel="stylesheet" href="assets/channel-reader.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="assets/monitor-channels.css?v=8">
+  <link rel="stylesheet" href="assets/media-gallery.css?v=5">
+  <link rel="stylesheet" href="assets/channel-reader.css?v=9">
   <link rel="stylesheet" href="assets/montana-game.css?v=3">
-  <script src="portfolio.js?v=26" defer></script>
-  <script src="assets/monitor-channels.js?v=7" defer></script>
+  <script src="portfolio.js?v=27" defer></script>
+  <script src="assets/monitor-channels.js?v=8" defer></script>
   <script src="assets/sm-sprites.js?v=1" defer></script>
   <script src="assets/montana-art.js?v=5" defer></script>
   <script src="assets/montana-game.js?v=4" defer></script>
-  <script src="assets/channel-data.js?v=6" defer></script>
-  <script src="assets/channel-reader.js?v=8" defer></script>
-  <script src="assets/media-data.js?v=2" defer></script>
-  <script src="assets/media-gallery.js?v=4" defer></script>
-  <script src="assets/video-activity.js?v=2" defer></script>
+  <script src="assets/community.js?v=1" defer></script>
+  <script src="assets/channel-data.js?v=7" defer></script>
+  <script src="assets/channel-reader.js?v=9" defer></script>
+  <script src="assets/media-data.js?v=3" defer></script>
+  <script src="assets/media-gallery.js?v=5" defer></script>
+  <script src="assets/video-activity.js?v=3" defer></script>
 </head>
 <body>
   <main class="portfolio">
@@ -90,8 +91,7 @@
             </div>
             <section class="screen-program film-program" data-screen="film" aria-labelledby="film-title" hidden>
               <header class="film-bar">
-                <h3 id="film-title">Подборка от меня</h3>
-                <span class="film-bar-colors" aria-hidden="true"><i></i><i></i><i></i></span>
+                <h3 id="film-title"><a href="https://letterboxd.com/" target="_blank" rel="noopener noreferrer"><img src="assets/letterboxd-mark.svg" width="500" height="110" alt="Letterboxd"></a></h3>
               </header>
               <div class="film-showcase">
                 <div class="film-poster-bay" aria-hidden="true">
@@ -105,7 +105,7 @@
                 <div class="film-content">
                   <div class="film-intro">
                     <p class="film-question">Что посмотреть?</p>
-                    <p class="film-description">Двенадцать фильмов на выбор.</p>
+                    <p class="film-description">Небольшая подборка фильмов на любой случай жизни</p>
                   </div>
                   <div class="film-result" hidden>
                     <p class="film-name"></p>
@@ -178,8 +178,9 @@
                         <span class="watch-thumb" aria-hidden="true"></span><span class="watch-reaction-count watch-dislike-count"></span>
                       </button>
                     </div>
-                    <p class="watch-views"><strong></strong> <span>просмотров</span> <small class="watch-demo">демо</small></p>
+                    <p class="watch-views"><strong>—</strong> <span>просмотров</span></p>
                   </div>
+                  <p class="watch-vote-status" role="status" hidden></p>
                   <details class="watch-description">
                     <summary>Описание</summary>
                     <p></p>
@@ -187,14 +188,9 @@
                   <section class="watch-comments" id="watch-comments" aria-labelledby="watch-comments-title">
                     <header>
                       <h5 id="watch-comments-title">Комментарии <span class="watch-comment-count"></span></h5>
-                      <span class="watch-demo">Демо-активность</span>
                     </header>
-                    <form class="watch-comment-form">
-                      <input name="comment" aria-label="Комментарий" placeholder="Ваш комментарий" maxlength="240" required autocomplete="off">
-                      <button type="submit">Добавить</button>
-                    </form>
-                    <ul class="watch-comment-list" aria-label="Комментарии к ролику"></ul>
-                    <p class="sr-only watch-comment-status" role="status"></p>
+                    <div class="community-thread"></div>
+                    <ul class="watch-asides" aria-label="Скетчи о ролике"></ul>
                   </section>
                 </article>
                 <section class="video-playlist" aria-labelledby="video-playlist-title">
@@ -227,7 +223,7 @@
             <section class="screen-program monitor-catalog channel-catalog" id="channel-catalog" data-monitor-catalog="channel" aria-labelledby="channel-catalog-title" hidden>
               <header class="catalog-bar">
                 <button class="catalog-back" type="button" data-close-catalog>Портфолио</button>
-                <h3 id="channel-catalog-title">Дизайн для Telegram</h3>
+                <h3 id="channel-catalog-title">Telegram</h3>
                 <button class="channel-mobile-nav" type="button" aria-controls="channel-navigation" aria-expanded="false">Каналы</button>
               </header>
               <div class="channel-shell">
@@ -243,6 +239,7 @@
             </section>
           </div>
           <span class="crt-reflection" aria-hidden="true"></span>
+          <span class="crt-interference" aria-hidden="true"></span>
           <span class="crt-switch-line" aria-hidden="true"></span>
         </div>
         <img class="crt-frame" src="assets/crt-frame.webp" width="3352" height="2160" alt="">
@@ -327,6 +324,17 @@
       <button class="catalog-back" type="button" data-close-catalog>Портфолио</button>
       <p class="archive-address"></p>
     </div>
+  </template>
+
+  <template id="community-thread-template">
+    <p class="community-nickname" hidden>Ваш ник <strong></strong></p>
+    <form class="community-form">
+      <input name="comment" aria-label="Комментарий" placeholder="Ваш комментарий" maxlength="240" required autocomplete="off">
+      <button type="submit">Отправить</button>
+    </form>
+    <p class="community-status" role="status" hidden></p>
+    <ul class="community-list" aria-label="Комментарии посетителей"></ul>
+    <button class="community-more" type="button" hidden>Показать ещё</button>
   </template>
 
   <svg class="svg-filters" aria-hidden="true" width="0" height="0">

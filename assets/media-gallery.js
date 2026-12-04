@@ -92,7 +92,7 @@
   }
 
   function makePhotoTile(photo, index, items) {
-    const caption = photo.alt || photo.name;
+    const caption = photo.caption || photo.alt || photo.name;
     const card = document.createElement("article");
     card.className = "photo-card";
     const button = makeButton("photo-tile", `Фото ${index + 1} — ${caption}`, origin => open("photo", items, index, origin));
@@ -134,7 +134,7 @@
   function renderPhotos() {
     const query = photoSearch.value.trim().toLocaleLowerCase("ru");
     const results = photos.filter(photo => {
-      return (board !== "saved" || savedPhotos.has(photo.image)) && `${photo.name} ${photo.alt || ""}`.toLocaleLowerCase("ru").includes(query);
+      return (board !== "saved" || savedPhotos.has(photo.image)) && `${photo.name} ${photo.caption || ""} ${photo.alt || ""}`.toLocaleLowerCase("ru").includes(query);
     });
     photoFeed.replaceChildren(...results.map((photo, index) => makePhotoTile(photo, index, results)));
     savedCount.textContent = savedPhotos.size;
@@ -244,7 +244,7 @@
     const request = ++revision;
     active.index = (index + active.items.length) % active.items.length;
     const item = active.items[active.index];
-    title.textContent = item.alt || item.name;
+    title.textContent = item.caption || item.alt || item.name;
     counter.value = `${active.index + 1} / ${active.items.length}`;
     showMessage("");
     if (active.mode === "photo") {
@@ -270,7 +270,7 @@
     image.hidden = true;
     player.hidden = mode !== "video";
     arrows.forEach(button => { button.disabled = items.length < 2; });
-    title.textContent = items[index].alt || items[index].name;
+    title.textContent = items[index].caption || items[index].alt || items[index].name;
     viewer.showModal();
     show(index);
     signalViewer();
@@ -287,7 +287,7 @@
   player.addEventListener("playing", () => {
     if (!viewer.open || active?.mode !== "video" || countedView === revision) return;
     countedView = revision;
-    crt.dispatchEvent(new Event("portfolio-video-viewed"));
+    crt.dispatchEvent(new CustomEvent("portfolio-video-viewed", { detail: active.items[active.index] }));
   });
 
   viewer.addEventListener("close", () => {
