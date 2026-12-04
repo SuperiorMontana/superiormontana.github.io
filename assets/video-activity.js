@@ -5,18 +5,13 @@
   const crt = catalog.closest(".crt");
   const viewer = document.querySelector("#media-viewer");
   const viewCount = catalog.querySelector(".watch-views strong");
-  const like = catalog.querySelector(".watch-like");
-  const likeCount = like.querySelector(".watch-like-count");
+  const buttons = [...catalog.querySelectorAll(".watch-reaction")];
   const form = catalog.querySelector(".watch-comment-form");
-  const jump = catalog.querySelector(".watch-jump");
-  const jumpCount = jump.querySelector(".watch-jump-count");
   const list = catalog.querySelector(".watch-comment-list");
   const commentCount = catalog.querySelector(".watch-comment-count");
-  const comments = catalog.querySelector(".watch-comments");
-  const scroller = catalog.querySelector(".video-catalog-body");
   const status = catalog.querySelector(".watch-comment-status");
   const format = new Intl.NumberFormat("ru-RU");
-  const likesKey = "portfolio.video-likes";
+  const reactionsKey = "portfolio.video-reactions";
   const stories = {
     "alisa-sanya": ["свет автоматов красиво ложится на крупные планы", "двое в кадре, а внимание всё равно по очереди у каждого"],
     nastya: ["круто, что взгляд здесь важнее действия", "вот этот кадр с рукой у лица хочется пересмотреть"],
@@ -35,20 +30,13 @@
   ];
 
   const clips = window.portfolioMedia.videos;
-  const liked = new Set();
-  try {
-    for (const slug of JSON.parse(localStorage.getItem(likesKey) || "[]")) {
-      if (clips.some(clip => clip.slug === slug)) liked.add(slug);
-    }
-  } catch { /* Likes can still be changed for the current visit. */ }
-
   const states = new Map(clips.map((clip, index) => {
     const [first, second] = stories[clip.slug] || ["хороший кадр", "хочется пересмотреть ещё раз"];
     const offset = index % 3;
     return [clip.slug, {
       slug: clip.slug,
       views: 1371 + index * 412,
-      likes: 83 + index * 27,
+      reactions: { like: 83 + index * 27, dislike: 4 + index * 2 },
       tick: 0,
       nextComment: 0,
       messages: [],
@@ -57,15 +45,30 @@
     }];
   }));
 
+  const reactions = new Map();
+  try {
+    const saved = localStorage.getItem(reactionsKey);
+    const entries = saved === null ?
+      JSON.parse(localStorage.getItem("portfolio.video-likes") || "[]").map(slug => [slug, "like"]) :
+      Object.entries(JSON.parse(saved));
+    for (const [slug, vote] of entries) {
+      if (states.has(slug) && (vote === "like" || vote === "dislike")) reactions.set(slug, vote);
+    }
+  } catch { /* Reactions can still be changed for the current visit. */ }
+
   let current;
   let visible = false;
   let timer;
 
   function counts() {
     viewCount.textContent = format.format(current.views);
-    const pressed = liked.has(current.slug);
-    likeCount.textContent = format.format(current.likes + Number(pressed));
-    like.setAttribute("aria-pressed", String(pressed));
+    const selected = reactions.get(current.slug);
+    for (const button of buttons) {
+      const { reaction } = button.dataset;
+      const pressed = selected === reaction;
+      button.setAttribute("aria-pressed", String(pressed));
+      button.querySelector(".watch-reaction-count").textContent = format.format(current.reactions[reaction] + Number(pressed));
+    }
   }
 
   function commentNode(message, fresh) {
@@ -92,13 +95,14 @@
   }
 
   function updateCommentCount() {
-    commentCount.textContent = jumpCount.textContent = current.messages.length;
+    commentCount.textContent = current.messages.length;
   }
 
   function advance() {
     current.tick++;
     current.views += 3 + (current.tick % 6);
-    if (current.tick % 2 === 0) current.likes++;
+    if (current.tick % 2 === 0) current.reactions.like++;
+    if (current.tick % 9 === 0) current.reactions.dislike++;
     counts();
     if (current.tick % 3 === 0 && current.nextComment < current.sample.length) {
       const [author, text] = current.sample[current.nextComment++];
@@ -133,18 +137,16 @@
     sync();
   });
 
-  like.addEventListener("click", () => {
-    if (!current) return;
-    if (liked.has(current.slug)) liked.delete(current.slug);
-    else liked.add(current.slug);
-    try { localStorage.setItem(likesKey, JSON.stringify([...liked])); } catch { /* Keep the local state. */ }
-    counts();
-  });
-
-  jump.addEventListener("click", () => {
-    const top = scroller.scrollTop + comments.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    scroller.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  });
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      if (!current) return;
+      const { reaction } = button.dataset;
+      if (reactions.get(current.slug) === reaction) reactions.delete(current.slug);
+      else reactions.set(current.slug, reaction);
+      try { localStorage.setItem(reactionsKey, JSON.stringify(Object.fromEntries(reactions))); } catch { /* Keep the local state. */ }
+      counts();
+    });
+  }
 
   form.addEventListener("submit", event => {
     event.preventDefault();

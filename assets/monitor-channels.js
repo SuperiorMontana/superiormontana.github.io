@@ -27,7 +27,7 @@
       if (!width || !height) return;
       field.setAttribute("width", width);
       field.setAttribute("height", height);
-      displacement.setAttribute("scale", width * .053);
+      displacement.setAttribute("scale", width * .017);
       picture.dataset.fisheye = "";
     }).observe(screen);
   }).catch(() => {

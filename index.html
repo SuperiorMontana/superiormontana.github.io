@@ -8,11 +8,11 @@
   <title>Ибра Гим — портфолио</title>
   <link rel="stylesheet" href="styles.css?v=11">
   <link rel="stylesheet" href="assets/monitor-channels.css?v=7">
-  <link rel="stylesheet" href="assets/media-gallery.css?v=3">
+  <link rel="stylesheet" href="assets/media-gallery.css?v=4">
   <link rel="stylesheet" href="assets/channel-reader.css?v=8">
   <link rel="stylesheet" href="assets/montana-game.css?v=3">
   <script src="portfolio.js?v=26" defer></script>
-  <script src="assets/monitor-channels.js?v=6" defer></script>
+  <script src="assets/monitor-channels.js?v=7" defer></script>
   <script src="assets/sm-sprites.js?v=1" defer></script>
   <script src="assets/montana-art.js?v=5" defer></script>
   <script src="assets/montana-game.js?v=4" defer></script>
@@ -20,7 +20,7 @@
   <script src="assets/channel-reader.js?v=8" defer></script>
   <script src="assets/media-data.js?v=2" defer></script>
   <script src="assets/media-gallery.js?v=4" defer></script>
-  <script src="assets/video-activity.js?v=1" defer></script>
+  <script src="assets/video-activity.js?v=2" defer></script>
 </head>
 <body>
   <main class="portfolio">
@@ -162,7 +162,6 @@
                 <div class="archive-browser" data-archive-chrome></div>
                 <div class="archive-masthead">
                   <h3 id="video-catalog-title">YouTube</h3>
-                  <span class="archive-credit">Ибра Гим</span>
                   <label class="archive-search"><span class="sr-only">Найти ролик</span><input id="video-search" type="search" placeholder="Найти ролик" autocomplete="off"></label>
                 </div>
               </header>
@@ -171,8 +170,14 @@
                   <h4 id="watch-title"></h4>
                   <div class="video-feature"></div>
                   <div class="watch-stats">
-                    <button class="watch-like" type="button" aria-pressed="false">Нравится <span class="watch-like-count"></span></button>
-                    <button class="watch-jump" type="button" aria-controls="watch-comments">Комментарии <span class="watch-jump-count"></span></button>
+                    <div class="watch-reactions" role="group" aria-label="Оценка видео">
+                      <button class="watch-reaction watch-like" type="button" data-reaction="like" aria-label="Нравится" title="Нравится" aria-pressed="false">
+                        <span class="watch-thumb" aria-hidden="true"></span><span class="watch-reaction-count watch-like-count"></span>
+                      </button>
+                      <button class="watch-reaction watch-dislike" type="button" data-reaction="dislike" aria-label="Не нравится" title="Не нравится" aria-pressed="false">
+                        <span class="watch-thumb" aria-hidden="true"></span><span class="watch-reaction-count watch-dislike-count"></span>
+                      </button>
+                    </div>
                     <p class="watch-views"><strong></strong> <span>просмотров</span> <small class="watch-demo">демо</small></p>
                   </div>
                   <details class="watch-description">
@@ -204,7 +209,6 @@
                 <div class="archive-browser" data-archive-chrome></div>
                 <div class="archive-masthead">
                   <h3 id="photo-catalog-title">Pinterest</h3>
-                  <span class="archive-credit">Ибра Гим</span>
                   <label class="archive-search"><span class="sr-only">Найти фото</span><input id="photo-search" type="search" placeholder="Найти фото" autocomplete="off"></label>
                 </div>
               </header>
