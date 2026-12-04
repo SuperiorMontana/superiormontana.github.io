@@ -232,20 +232,6 @@ new IntersectionObserver(([entry]) => {
   marquee.toggleAttribute("data-ticker-visible", entry.isIntersecting);
 }).observe(marquee);
 
-const projectDialog = document.querySelector(".project-dialog");
-const projectTitle = document.querySelector("#project-title");
-
-for (const button of document.querySelectorAll('[data-category]:not([aria-controls="channel-dialog"])')) {
-  button.addEventListener("click", () => {
-    projectTitle.textContent = button.dataset.category;
-    projectDialog.showModal();
-  });
-}
-
-projectDialog.addEventListener("click", (event) => {
-  if (event.target === projectDialog) projectDialog.close();
-});
-
 const cover = document.querySelector(".cover");
 const about = document.querySelector(".about");
 const editorial = document.querySelector(".editorial");

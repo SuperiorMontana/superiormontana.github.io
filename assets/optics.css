@@ -2,6 +2,9 @@
 .closing {
   position: relative;
   isolation: isolate;
+  /* Both artwork sections share one backdrop. The clip keeps sampling inside it. */
+  clip-path: inset(0);
+  background: #121212;
 }
 
 .art-plane {
@@ -44,6 +47,16 @@
   height: 100%;
 }
 
+.glass-lens:has(.glass-material[data-optics-ready])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lens-bevel-light) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.glass-label { z-index: 1; }
+
 .contact-artwork { display: contents; }
 
 .cover-grade,
@@ -52,20 +65,28 @@
 .cover-glass-left {
   z-index: 3;
   --lens-shape: url("lens-opening-left-shape.svg");
+  --lens-bevel-light: url("lens-opening-left-edge.webp");
 }
 .about-grade-top { z-index: 4; }
 .opening-wordmark { z-index: 5; }
 .cover-glass-right {
   z-index: 6;
   --lens-shape: url("lens-opening-right-shape.svg");
+  --lens-bevel-light: url("lens-opening-right-edge.webp");
 }
 .cover-caption { z-index: 7; }
 .cover-links { z-index: 8; }
 .experience-entry { z-index: 9; }
 .experience-intro-motion,
 .experience-city-motion { z-index: 10; }
-.experience-intro-motion { --lens-shape: url("lens-about-intro-shape.svg"); }
-.experience-city-motion { --lens-shape: url("lens-about-city-shape.svg"); }
+.experience-intro-motion {
+  --lens-shape: url("lens-about-intro-shape.svg");
+  --lens-bevel-light: url("lens-about-intro-edge.webp");
+}
+.experience-city-motion {
+  --lens-shape: url("lens-about-city-shape.svg");
+  --lens-bevel-light: url("lens-about-city-edge.webp");
+}
 
 .contact-title-motion { z-index: 1; }
 .marquee { z-index: 2; }
@@ -76,11 +97,13 @@
 .closing-glass-lower {
   z-index: 7;
   --lens-shape: url("lens-closing-lower-shape.svg");
+  --lens-bevel-light: url("lens-closing-lower-edge.webp");
 }
 .closing-facets { z-index: 8; }
 .closing-glass-upper {
   z-index: 9;
   --lens-shape: url("lens-closing-upper-shape.svg");
+  --lens-bevel-light: url("lens-closing-upper-edge.webp");
 }
 .editorial-front { z-index: 10; }
 .journal-glint,

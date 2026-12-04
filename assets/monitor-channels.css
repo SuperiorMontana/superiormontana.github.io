@@ -90,13 +90,13 @@
 
 .screen-room { position: absolute; inset: 0; }
 
-.screen-program::after, .screen-room::after {
-  content: "";
+.screen-picture, .crt-glass { clip-path: url(#crt-aperture); }
+
+.crt-glass {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset: 0;
-  background: repeating-linear-gradient(0deg, #0d0b1014, #0d0b1014 1px, transparent 1px 3px);
-  box-shadow: inset 0 0 24px #100f10a0;
+  background: url("crt-glass.webp") center / 100% 100% no-repeat;
   pointer-events: none;
 }
 
