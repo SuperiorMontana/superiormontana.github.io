@@ -26,6 +26,7 @@
   const result = game.querySelector(".quest-result");
   const resultTitle = game.querySelector(".quest-result-title");
   const restart = game.querySelector(".quest-restart");
+  const resume = game.querySelector(".quest-resume");
   const controls = game.querySelector(".game-controls");
   const fireButton = controls.querySelector(".quest-fire");
   const controlButtons = [...controls.querySelectorAll("[data-game-control]")];
@@ -145,10 +146,11 @@
     result.hidden = mode !== "win" && mode !== "lost";
     callout.hidden = true;
     messageTime = 0;
+    resume.hidden = mode !== "lost" || !state.checkpoint;
     if (!result.hidden) {
       resultTitle.textContent = mode === "win" ? "Работа найдена" : "Смерть в нищете...";
-      restart.textContent = mode === "win" ? "Сыграть снова" : "С контрольной точки";
-      focus(restart);
+      restart.textContent = mode === "win" ? "Сыграть снова" : "Начать заново";
+      focus(resume.hidden ? restart : resume);
     }
     if (!dialogue.hidden) {
       state.lineIndex = 0;
@@ -204,7 +206,9 @@
     state.checkpoint = null;
     state.player = newPlayer(47, floor);
     state.endCause = "";
+    state.impact = null;
     setScene("wake");
+    focus(canvas);
   }
 
   function startLevel(index, x = 47) {
@@ -234,7 +238,7 @@
   }
 
   function retry() {
-    if (state.mode === "win" || !state.checkpoint) return startRun();
+    if (state.mode !== "lost" || !state.checkpoint) return;
     if (state.endCause !== "hr") return startLevel(state.checkpoint.index, state.checkpoint.x);
     state.player = newPlayer(65, arenaFloor, state.collected.size);
     state.boss = newBoss();
@@ -242,6 +246,7 @@
     state.shots.length = 0;
     state.waves.length = 0;
     state.endCause = "";
+    state.impact = null;
     startFight();
   }
 
@@ -896,7 +901,8 @@
   }
 
   start.addEventListener("click", startRun);
-  restart.addEventListener("click", retry);
+  restart.addEventListener("click", startRun);
+  resume.addEventListener("click", retry);
   next.addEventListener("pointerdown", ({ pointerType }) => { dialoguePointer = pointerType; });
   next.addEventListener("click", event => {
     const pointer = event.pointerType || dialoguePointer || "mouse";

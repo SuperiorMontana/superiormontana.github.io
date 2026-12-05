@@ -121,14 +121,14 @@
 }
 
 .game-program[data-illustrated] .quest-start,
-.quest-restart {
+.quest-result-actions .quest-button {
   color: #fff6da;
   background: #23274c;
   box-shadow: inset 0 0 0 max(1px, .19cqw) #6773a8, 0 max(2px, .26cqw) #161527;
 }
 
 .game-program[data-illustrated] .quest-start:hover,
-.quest-restart:hover { background: #333965; }
+.quest-result-actions .quest-button:hover { background: #333965; }
 
 .game-program[data-illustrated] .quest-help {
   position: absolute;
@@ -231,7 +231,13 @@
 }
 
 [data-quest-state="win"] .quest-result-title { color: #fff0b0; }
-.quest-restart { min-height: clamp(24px, 3.4cqw, 51px); pointer-events: auto; }
+.quest-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(5px, .75cqw, 12px);
+}
+.quest-result-actions .quest-button { min-height: clamp(24px, 3.4cqw, 51px); pointer-events: auto; }
 
 .game-controls {
   inset: auto 5.5% 4.7%;
