@@ -46,11 +46,12 @@
     { frame: 5, x: 54, y: 94, direction: -1 }
   ];
 
-  window.createMontanaArt = (ctx, level, timing) => {
+  window.createMontanaArt = (ctx, timing) => {
     const game = ctx.canvas.closest(".game-program");
     const dialogueBox = game.querySelector(".quest-dialogue");
     const images = new Map();
     const transitionRank = [];
+    const journey = window.createMontanaJourneyArt(ctx, timing);
     let facade;
     let speechFloor = 175;
     let loaded = false;
@@ -66,8 +67,7 @@
       { x: 275, y: 4, w: 36, h: 18 },
       { x: 351, y: 57, w: 24, h: 12 }
     ];
-    const artFiles = ["title-bg", "skyline", "castle-front", "arena", "computer", "courier", "win-bg", "ozon-bg", "wb-bg", "stomp",
-      "ground-a", "ground-b", "ground-c", "platform", "railing", "lamp"];
+    const artFiles = ["title-bg", "castle-front", "computer", "courier", "win-bg", "ozon-bg", "wb-bg", "stomp", "ground-a", "ground-b"];
     async function readImage(key, prefix) {
       const image = new Image();
       image.decoding = "async";
@@ -77,6 +77,7 @@
     }
     const ready = Promise.all([
       window.smSprites.ready,
+      journey.ready,
       ...artFiles.map(key => readImage(key, "scene")),
       ...Object.keys(clipSizes).map(key => readImage(key, "motion"))
     ]).then(([sprites]) => {
@@ -210,9 +211,9 @@
       if (state.motion) drift(state.time, 27, true);
     }
 
-    function castle(gate, time) {
+    function castle(gate, time, floor) {
       const x = Math.round(gate - 137);
-      const y = level.floor - 152;
+      const y = floor - 152;
       const sx = 272 / facade.width;
       const sy = 154 / facade.height;
       ctx.drawImage(facade, x, y, 272, 154);
@@ -234,78 +235,6 @@
         }
       }
       ctx.restore();
-    }
-
-    function crate(block, x) {
-      const { y, width, height } = block;
-      box("#302439", x - 1, y, width + 2, height);
-      box("#b87c69", x + 1, y + 3, width - 2, height - 4);
-      box("#e0b48d", x, y, width, 3);
-      box("#70485a", x, y + height - 3, width, 3);
-      for (let strip = 4; strip < width - 2; strip += 11) {
-        box("#945b59", x + strip, y + 4, 2, height - 7);
-        box("#c89177", x + strip + 2, y + 4, 1, height - 7);
-      }
-      shape("#a4635b", x + 2, y + height - 5, x + width - 3, y + 4, x + width - 3, y + 8, x + 2, y + height - 2);
-    }
-
-    function pavement(camera, time) {
-      for (const [index, section] of level.ground.entries()) {
-        const image = images.get(`ground-${"abc"[index]}`);
-        const left = Math.round(section.x - camera);
-        const y = section.y;
-        if (left > WIDTH || left + section.width < 0) continue;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(left, y - 55, section.width, HEIGHT - y + 55);
-        ctx.clip();
-        box("#292737", left, y + 3, section.width, HEIGHT - y);
-        const first = Math.max(0, Math.floor(-left / image.width)) * image.width;
-        for (let dx = first; dx < section.width && dx + left < WIDTH; dx += image.width) ctx.drawImage(image, left + dx, y);
-        for (let dx = Math.max(20, Math.floor(-left / 154) * 154 + 20); dx < section.width - 35 && dx + left < WIDTH; dx += 154) {
-          if (left + dx + 36 > level.door - camera) break;
-          backdrop("railing", left + dx, y - 16, 68, 16);
-          if (dx % 3 !== 0) {
-            backdrop("lamp", left + dx - 13, y - 49, 16, 49);
-            box("#ffe7a354", left + dx - 7, y - 44, 3 + Math.round(Math.sin(time * 5 + dx)), 2);
-          }
-        }
-        ctx.restore();
-      }
-      for (const block of level.blocks) {
-        const x = block.x - camera;
-        if (x > WIDTH || x + block.width < 0) continue;
-        if (block.kind === "awning") backdrop("platform", x, block.y, block.width, block.height + 3);
-        else crate(block, x);
-      }
-      for (const { from, to } of level.pits) {
-        const x = from - camera;
-        const width = to - from;
-        if (x > WIDTH || x + width < 0) continue;
-        for (let row = 0; row < 64; row += 8) {
-          box(row < 14 ? "#211c2e94" : row < 32 ? "#1c1729df" : "#191525", x, level.floor + row, width, 8);
-        }
-        shape("#5c52618c", x + 1, level.floor + 2, x + 5, level.floor + 3,
-          x + 8, level.floor + 26, x + 13, level.floor + 45, x + 7, level.floor + 64, x, level.floor + 64);
-        shape("#373145", x + width - 4, level.floor + 9, x + width, level.floor + 5,
-          x + width, level.floor + 64, x + width - 10, level.floor + 64, x + width - 7, level.floor + 42);
-      }
-    }
-
-    function terrainBackdrop(camera, time, motion) {
-      const offset = Math.round(camera * .24);
-      backdrop("skyline", -offset, 0);
-      if (offset > 0) {
-        ctx.save();
-        ctx.translate(WIDTH * 2 - offset, 0);
-        ctx.scale(-1, 1);
-        backdrop("skyline");
-        ctx.restore();
-      }
-      if (motion) ripples(time, false);
-      const gate = level.door - camera;
-      if (gate < WIDTH + 158) castle(gate, motion ? time : 0);
-      pavement(camera, motion ? time : 0);
     }
 
     function hero(actor, screenX, time, { scale = 1, pose, motion = true } = {}) {
@@ -344,25 +273,21 @@
     }
 
     function levelScene(state, loss = false) {
-      const { time, camera, player, effects, enemies, skills, motion } = state;
-      terrainBackdrop(camera, time, motion);
+      const { time, camera, level, player, effects, skills, motion } = state;
+      journey.sky(state);
+      const gate = level.door - camera;
+      if (state.levelIndex === 1 && gate < WIDTH + 138) castle(gate, motion ? time : 0, level.floor);
+      journey.earth(state);
       for (const item of skills) {
         if (!item.claimed && item.x - camera > -26 && item.x - camera < WIDTH + 26) {
           hardSkill(item.x - camera, item.y, motion ? time : 0, item.x * .033);
         }
       }
-      for (const enemy of enemies) {
-        if (loss && enemy.x === state.impact.enemyX) continue;
-        const x = enemy.x - camera;
-        if (x < -40 || x > WIDTH + 40 || (enemy.dead && enemy.age > 1)) continue;
-        const alpha = enemy.dead ? Math.max(0, 1 - enemy.age) : 1;
-        courier(enemy, x, level.floor, time, enemy.dead ? enemy.age < .31 ? "crash" : "squash" : undefined, alpha);
-      }
+      journey.encounters(state, loss);
       if (!loss) {
         particles(effects, camera);
         hero(player, player.x - camera, time, { motion });
       }
-      if (motion) drift(time, 13);
     }
 
     function pixelCurtain(progress, color = INK, center = null) {
@@ -413,11 +338,43 @@
         drawOnGround("hr-ko", index, boss.x, screenY, .84);
         return;
       }
-      const timer = mode === "demonstration" ? timing.demoSlam : state.nextSlam;
-      const frame = boss.warning ? (timer - age > .31 ? "crouch" : "windup") :
-        boss.slam > 0 ? "slam" : boss.hit > 0 ? "hit" : "idle";
-      const sway = frame === "idle" && state.motion ? Math.round((1 + Math.sin(time * 4)) / 2) : 0;
-      sprite(`boss/${frame}`, boss.x, screenY - sway, 177, 157, { anchor: "feet" });
+      const airborne = boss.air > 5;
+      const lamp = boss.attack?.lampAt && !boss.attack.impact && !boss.open;
+      const bracing = boss.warning && (mode !== "demonstration" || age < timing.demoSlam - .28);
+      const pose = airborne ? 4 : boss.hit > 0 ? 6 : boss.slam > 0 ? 3 : bracing ? 1 :
+        boss.warning || lamp ? 2 : boss.open ? 7 : mode === "fight" ? 0 : 5;
+      const sway = pose === 0 && state.motion ? Math.round((1 + Math.sin(time * 4)) / 2) : 0;
+      journey.frame("hr_phase_poses", pose, boss.x - 87, screenY - 154 - boss.air - sway, 174, 154, boss.facing > 0);
+    }
+
+    function arenaLamp(state) {
+      const { attack } = state.boss;
+      const mount = 237;
+      if (state.mode !== "fight" || !attack?.lampAt) {
+        journey.frame("hr_falling_lamp", 0, mount - 35, -7, 70, 49);
+        return;
+      }
+      const elapsed = state.age - attack.at;
+      const remains = attack.lampAt - elapsed;
+      const target = attack.x;
+      if (remains > .47) {
+        const wobble = state.motion && Math.floor(state.time * 9) % 2 !== 0 ? 1 : 0;
+        journey.frame("hr_falling_lamp", wobble, mount - 35, -7, 70, 49);
+      } else if (remains > 0) {
+        const travel = 1 - remains / .47;
+        const x = mount + (target - mount) * ease(travel);
+        journey.frame("hr_falling_lamp", 2, x - 35, -4 + 182 * travel ** 1.4, 70, 49);
+      } else if (remains > -.64) {
+        ctx.globalAlpha = unit((remains + .64) * 3.5);
+        journey.frame("hr_falling_lamp", 3, target - 40, 161);
+        journey.frame("hr_attack_fx", 4 + Math.min(3, Math.floor(-remains * 10)), target - 40, 193);
+        ctx.globalAlpha = 1;
+      }
+      if (remains > 0 && (attack.kind !== "cross" || elapsed > .68)) {
+        const pose = state.motion ? Math.floor(state.time * 12) % 4 : 2;
+        journey.frame("hr_attack_fx", pose, target - 40, 187);
+        box("#ffd397b0", target - 29, 216, 58, 2);
+      }
     }
 
     function dialoguePortrait(state) {
@@ -428,6 +385,10 @@
       const scale = isHero ? .91 : 1.04;
       const insetX = isHero ? 128 : 340;
       const bob = state.motion && typing ? Math.round(Math.sin(elapsed * 12)) : 0;
+      if (state.mode === "morning") {
+        journey.frame("tyu_intro_portraits", emotion === "tired" ? 1 : 3, 92, speechFloor - 61 + bob, 69, 69);
+        return;
+      }
       drawFrame("portraits", portraitFrames[emotion], insetX - 48 * scale, speechFloor - 88 * scale + bob, scale);
     }
 
@@ -455,7 +416,8 @@
       box(INK, 0, 0, WIDTH, HEIGHT);
       ctx.save();
       ctx.translate(Math.round(shake), Math.round(shake * .38));
-      backdrop("arena", 0, -3, WIDTH, HEIGHT + 3);
+      journey.frame("hr_arena_lamp_clean", 0, -6, -2, WIDTH + 12, HEIGHT + 3);
+      arenaLamp(state);
       if (motion) glimmer(time);
       if (state.dialogue) {
         ctx.restore();
@@ -463,21 +425,22 @@
         return;
       }
       const underDemo = mode === "demonstration" && age < timing.demoSlam && boss.warning;
-      if (mode === "fight" && boss.warning || underDemo) {
+      if ((mode === "fight" && boss.warning) || underDemo) {
         const glow = motion ? .21 + Math.sin(time * 27) * .10 : .28;
         box(`rgba(249,125,83,${glow})`, 0, 215, WIDTH, 5);
-        if (mode === "fight") words("ПРЫЖОК!", boss.x, 42, 13, "#ffdcac");
+        if (mode === "fight") words("ПРЫЖОК!", boss.x, 41, 12, "#ffdcac");
       }
       bossFigure(state, 217);
       if (mode === "fight") {
         const healthLeft = boss.x - (boss.maxHp * 12 - 2) / 2;
-        words("HR", healthLeft - 16, 58, 12, "#fcead2");
+        words("HR", healthLeft - 14, 58, 11, "#fcead2");
+        if (boss.open) words("Z", boss.x, 75, 12, "#fff0c4");
         for (let i = 0; i < boss.maxHp; i += 1) {
           box("#261e35", healthLeft + i * 12, 62, 10, 5);
-          if (i < boss.hp) box("#ef9296", healthLeft + i * 12 + 1, 63, 8, 3);
+          if (i < boss.hp) box(boss.open ? "#ffd395" : "#ef9296", healthLeft + i * 12 + 1, 63, 8, 3);
         }
         for (const shot of shots) {
-          for (let i = 1; i < 5; i += 1) box(i % 2 ? "#94d4c590" : "#ad7fba72", shot.x - i * 6, shot.y + i % 3 - 3, 6, 2);
+          for (let i = 1; i < 5; i += 1) box(i % 2 ? "#94d4c590" : "#ad7fba72", shot.x - shot.direction * i * 6, shot.y + i % 3 - 3, 6, 2);
           hardSkill(shot.x, shot.y, time, 0, true);
         }
         if (boss.hit > .21) sprite("fx/impact", boss.x - 26, 142, 47, 42, { alpha: (boss.hit - .21) * 4.5 });
@@ -510,10 +473,10 @@
     }
 
     function shaft(state) {
-      const { age, impact, camera, motion, endCause, player } = state;
+      const { age, impact, camera, motion, endCause, player, level } = state;
       const at = timing.lossImpact[endCause];
       const progress = unit(age / at);
-      const pit = level.pits.find(item => item.cause === endCause);
+      const pit = impact.pit;
       const widening = Math.round(smooth(progress) * 31);
       const left = Math.round(pit.from - camera) - widening;
       const right = Math.round(pit.to - camera) + widening;
@@ -582,7 +545,7 @@
     }
 
     function lossAction(state) {
-      const { endCause, impact, age, camera, time, motion } = state;
+      const { endCause, impact, age, camera, time, level } = state;
       const at = timing.lossImpact[endCause];
       if (endCause === "courier") {
         levelScene(state, true);
@@ -596,11 +559,17 @@
         particles(state.effects);
       } else if (endCause === "hr") {
         arenaScene(state, true);
-        const stop = clamp(impact.x - 35 * ease(age / at), 27, 269);
+        const stop = clamp(impact.x + impact.direction * -35 * ease(age / at), 27, 452);
         impactPose(state, stop, 217, "hero-hr-hit", at, 4, 33, false);
         if (age < .21) sprite("fx/impact", impact.x, impact.y - 19, 47, 41, { alpha: 1 - age / .21 });
-      } else {
+      } else if (impact.pit) {
         shaft(state);
+      } else {
+        levelScene(state, true);
+        const x = impact.x - camera - impact.direction * 23 * ease(age / at);
+        impactPose(state, x, level.floor, "hero-hr-hit", at, 4, 23, impact.direction > 0);
+        if (age < .24) sprite("fx/impact", impact.x - camera, impact.y - 20, 45, 37, { alpha: 1 - age / .24 });
+        particles(state.effects);
       }
       const p = (age - at - timing.lossHold) / timing.fadeOut;
       if (p > 0) pixelCurtain(p);
@@ -648,7 +617,8 @@
     }
 
     function lossReveal(state) {
-      const image = state.endCause === "hr" ? "stomp" : state.endCause === "wildberries" ? "wb" : state.endCause;
+      const after = { hr: "stomp", wildberries: "wb", gull: "wb", oil: "ozon" };
+      const image = after[state.endCause] || state.endCause;
       const elapsed = state.age + (state.mode === "lost" ? timing.blackHold + timing.fadeIn : 0);
       const setting = crying[image];
       if (setting) {
@@ -746,12 +716,28 @@
         case "title":
           titleScene(state);
           break;
+        case "wake":
+        case "morning":
+        case "dress":
+          journey.bedroom(state);
+          if (state.dialogue) dialoguePortrait(state);
+          if (mode === "wake") pixelCurtain(1 - age / .65);
+          break;
+        case "exit-home":
+          journey.departure(state, hero);
+          pixelCurtain(Math.max(1 - age / .27, (age - timing.exitHome + .30) / .30));
+          break;
+        case "flight":
+          journey.flight(state, pixelCurtain);
+          break;
         case "level":
+        case "board":
         case "gate":
           levelScene(state);
           if (motion && time - grewAt < .48) sprite("fx/growth", state.player.x - state.camera, state.player.y - 21, 86, 74,
             { alpha: .66 * (1 - (time - grewAt) / .48) });
-          if (mode === "gate") pixelCurtain(age / timing.fadeOut);
+          if (mode === "level") pixelCurtain(1 - age / .38);
+          else pixelCurtain(age / timing.fadeOut);
           break;
         case "loss":
           lossAction(state);

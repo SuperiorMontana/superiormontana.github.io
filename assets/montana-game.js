@@ -30,45 +30,23 @@
   const fireButton = controls.querySelector(".quest-fire");
   const controlButtons = [...controls.querySelectorAll("[data-game-control]")];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const floor = 207;
+  const { floor, levels } = window.montanaJourney;
   const arenaFloor = 217;
-  const level = {
-    width: 1952, floor, door: 1819,
-    ground: [
-      { x: 0, y: floor, width: 515 },
-      { x: 578, y: floor, width: 600 },
-      { x: 1246, y: floor, width: 706 }
-    ],
-    pits: [
-      { from: 515, to: 578, cause: "ozon" },
-      { from: 1178, to: 1246, cause: "wildberries" }
-    ],
-    blocks: [
-      { x: 135, y: 185, width: 43, height: 22, kind: "crate" },
-      { x: 218, y: 174, width: 66, height: 8, kind: "awning" },
-      { x: 659, y: 185, width: 39, height: 22, kind: "crate" },
-      { x: 791, y: 170, width: 63, height: 8, kind: "awning" },
-      { x: 1371, y: 185, width: 45, height: 22, kind: "crate" },
-      { x: 1535, y: 168, width: 68, height: 8, kind: "awning" },
-      { x: 1667, y: 185, width: 40, height: 22, kind: "crate" }
-    ]
-  };
   const timing = Object.freeze({
     fadeOut: .51, blackHold: .12, fadeIn: .49,
+    wake: 2.64, dress: 1.82, exitHome: 1.65, flight: 8.45,
     arrivalWalk: 1.5, arrivalHold: .38,
     demoSlam: .72, demoJump: 1.44, demoJumpLength: .69, demoEnd: 2.48,
     bossFall: 1.05, deskWalk: 1.45, deskHold: .62, deskLight: 1.26,
-    lossImpact: { ozon: .78, wildberries: .78, courier: .54, hr: .62 }, lossHold: .60,
+    lossImpact: { ozon: .78, wildberries: .78, courier: .54, hr: .62, oil: .64, gull: .64 }, lossHold: .60,
     shotRecharge: 2.5
   });
-  const terrain = [...level.ground, ...level.blocks];
   const arenaTerrain = [{ x: 0, y: arenaFloor, width: canvas.width }];
-  const skillSpots = [{ x: 250, y: 151 }, { x: 824, y: 147 }, { x: 1570, y: 145 }];
-  const courierSpots = [
-    { x: 449, min: 315, max: 480, speed: 47 },
-    { x: 1084, min: 953, max: 1144, speed: 49 }
-  ];
   const scenes = {
+    morning: [
+      { actor: "hero", emotion: "tired", speaker: "Superior Montana", text: "фак. обыденность надоела" },
+      { actor: "hero", emotion: "ready", speaker: "Superior Montana", text: "ладно. пора что-то менять" }
+    ],
     intro: [
       { actor: "hr", emotion: "dismissive", speaker: "HR", text: "че приперься, нефор?" },
       { actor: "hero", emotion: "asking", speaker: "Superior Montana", text: "работу ищу. есть норм офферы?" },
@@ -88,24 +66,27 @@
   ]);
   const step = 1 / 120;
   const speed = 152;
+  const maxSkills = levels.reduce((total, area) => total + area.skills.length, 0);
   const held = new Map();
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
   function newPlayer(x, y, skills = 0) {
     return { x, y, skills, vx: 0, vy: 0, facing: 1, grounded: true, grace: .12, hp: 3,
-      invincible: 0, landAt: -Infinity, shotAt: -Infinity };
+      invincible: 0, slow: 0, landAt: -Infinity, shotAt: -Infinity };
   }
 
   function newBoss() {
     const hp = 6;
-    return { x: 344, hp, maxHp: hp, warning: false, hit: 0, slam: 0, shake: 0 };
+    return { x: 344, hp, maxHp: hp, warning: false, hit: 0, slam: 0, shake: 0, attack: null,
+      open: false, facing: -1, air: 0, lastStrike: 0, nextAttack: .8, patterns: 0 };
   }
 
   const state = {
     mode: "title", time: 0, age: 0, endCause: "", impact: null, motion: !reducedMotion.matches,
+    level: levels[0], levelIndex: 0, checkpoint: null, collected: new Set(),
     player: newPlayer(47, floor), camera: 0, skills: [], enemies: [], effects: [], shots: [], waves: [],
-    boss: newBoss(),
-    lineIndex: 0, dialogue: null, deskStart: 0, nextSlam: 3.8
+    oilBoss: null, oilDrops: [], puddles: [], bridge: { angle: 0, signal: false }, boss: newBoss(),
+    lineIndex: 0, dialogue: null, deskStart: 0
   };
   let art;
   let jumpBuffer = 0;
@@ -115,7 +96,7 @@
   let dialogueTimes = [];
   let dialogueVisible = 0;
   let dialoguePointer = "";
-  let pitCause;
+  let currentPit;
   let frame = null;
   let lastFrame;
   let accumulator = 0;
@@ -133,7 +114,7 @@
   }
 
   function formatHud() {
-    skillCount.textContent = `${state.player.skills} / 3`;
+    skillCount.textContent = `${state.player.skills} / ${maxSkills}`;
     healthIcons.forEach((heart, index) => {
       const empty = index >= state.player.hp;
       heart.textContent = empty ? "♡" : "♥";
@@ -156,7 +137,7 @@
     cover.hidden = mode !== "title";
     controls.hidden = !walking && !fighting;
     hud.hidden = controls.hidden;
-    health.hidden = !fighting;
+    health.hidden = !walking && !fighting;
     fireButton.hidden = !fighting;
     dialogue.hidden = !Object.hasOwn(scenes, mode);
     state.dialogue = null;
@@ -166,7 +147,7 @@
     messageTime = 0;
     if (!result.hidden) {
       resultTitle.textContent = mode === "win" ? "Работа найдена" : "Смерть в нищете...";
-      restart.textContent = mode === "win" ? "Сыграть снова" : "Начать заново";
+      restart.textContent = mode === "win" ? "Сыграть снова" : "С контрольной точки";
       focus(restart);
     }
     if (!dialogue.hidden) {
@@ -194,7 +175,7 @@
     line.dataset.full = entry.text;
     announcement.textContent = `${entry.speaker}. ${entry.text}`;
     dialogueCharacters = Array.from(entry.text);
-    let delay = .085;
+    let delay = state.mode === "morning" && state.lineIndex > 0 ? .4 : .085;
     dialogueTimes = dialogueCharacters.map(character => {
       const time = delay;
       delay += character === " " ? .02 : /[.,!?]/.test(character) ? .095 : .035;
@@ -219,18 +200,49 @@
   }
 
   function startRun() {
+    state.collected.clear();
+    state.checkpoint = null;
     state.player = newPlayer(47, floor);
-    state.camera = 0;
-    state.skills = skillSpots.map(item => ({ ...item, claimed: false }));
-    state.enemies = courierSpots.map(item => ({ ...item, facing: -1, dead: false, age: 0, engages: false }));
+    state.endCause = "";
+    setScene("wake");
+  }
+
+  function startLevel(index, x = 47) {
+    const level = levels[index];
+    state.level = level;
+    state.levelIndex = index;
+    state.checkpoint = { index, x };
+    state.player = newPlayer(x, floor, state.collected.size);
+    state.camera = clamp(x - 212, 0, level.width - canvas.width);
+    state.skills = level.skills.map(item => ({ ...item, claimed: state.collected.has(item.id) }));
+    state.enemies = level.enemies.map(item => ({ ...item, origin: item.x, y: floor, facing: -1, dead: false,
+      age: 0, phase: item.phase ?? 0, alert: 0, engages: false, target: item.x }));
+    state.oilBoss = level.oilBoss ? { ...level.oilBoss, hp: 2, phase: 0, pose: 0,
+      awake: false, vulnerable: false, hit: 0, dead: state.collected.has("oil") } : null;
+    state.effects.length = 0;
+    state.shots.length = 0;
+    state.waves.length = 0;
+    state.oilDrops.length = 0;
+    state.puddles.length = 0;
+    state.bridge.angle = 0;
+    state.bridge.signal = false;
+    state.endCause = "";
+    state.impact = null;
+    currentPit = null;
+    setScene("level");
+    updateLocation(level.stages.findLast(place => place.from <= x).place);
+  }
+
+  function retry() {
+    if (state.mode === "win" || !state.checkpoint) return startRun();
+    if (state.endCause !== "hr") return startLevel(state.checkpoint.index, state.checkpoint.x);
+    state.player = newPlayer(65, arenaFloor, state.collected.size);
+    state.boss = newBoss();
     state.effects.length = 0;
     state.shots.length = 0;
     state.waves.length = 0;
     state.endCause = "";
-    state.impact = null;
-    pitCause = undefined;
-    setScene("level");
-    updateLocation("Дворцовая набережная");
+    startFight();
   }
 
   function enterCastle() {
@@ -279,10 +291,9 @@
   }
 
   function startFight() {
-    state.nextSlam = 3.8;
     setScene("fight");
-    updateLocation("Замок hh.ru");
-    message("Z — выпустить HARD SKILL", 2.55);
+    updateLocation("Замок HH.ru");
+    message("Z — HARD SKILL после удара HR", 2.65);
   }
 
   function advanceDialogue() {
@@ -294,7 +305,8 @@
     }
     state.lineIndex += 1;
     if (state.lineIndex < entries.length) return setDialogueLine();
-    if (state.mode === "intro") startDemonstration();
+    if (state.mode === "morning") setScene("dress");
+    else if (state.mode === "intro") startDemonstration();
     else {
       state.deskStart = state.player.x;
       setScene("desk");
@@ -303,6 +315,8 @@
 
   function finishBoss() {
     state.boss.warning = false;
+    state.boss.attack = null;
+    state.boss.air = 0;
     state.player.grounded = true;
     state.player.y = arenaFloor;
     state.player.vx = 0;
@@ -317,7 +331,7 @@
   function lose(cause, enemy) {
     const player = state.player;
     state.endCause = cause;
-    state.impact = { x: player.x, y: player.y, direction: enemy?.facing ?? player.facing, enemyX: enemy?.x };
+    state.impact = { x: player.x, y: player.y, direction: enemy?.facing ?? player.facing, enemyX: enemy?.x, pit: currentPit };
     state.effects.length = 0;
     setScene("loss");
   }
@@ -325,10 +339,9 @@
   function updateLoss(previousAge) {
     const at = timing.lossImpact[state.endCause];
     if (previousAge < at && state.age >= at) {
-      const pit = level.pits.find(item => item.cause === state.endCause);
-      const x = state.endCause === "courier" ? state.impact.x + state.impact.direction * 38 - state.camera :
-        state.endCause === "hr" ? state.impact.x - 34 : (pit.from + pit.to) / 2 - state.camera;
-      const y = state.endCause === "courier" ? floor : state.endCause === "hr" ? arenaFloor : 229;
+      const { x: spot, direction, pit } = state.impact;
+      const x = pit ? (pit.from + pit.to) / 2 - state.camera : state.endCause === "hr" ? spot - 34 : spot + direction * 38 - state.camera;
+      const y = pit ? 229 : state.endCause === "hr" ? arenaFloor : floor;
       burst(clamp(x, 12, 468), y - 2, ["#fff1c7", "#d2a99d", "#8c677c"], 21, .85);
     }
     if (state.age >= at + timing.lossHold + timing.fadeOut) setScene("loss-reveal");
@@ -371,7 +384,8 @@
       if (input === "right") right = true;
     }
     const direction = Number(right) - Number(left);
-    player.vx = direction * speed;
+    player.slow = Math.max(0, player.slow - dt);
+    player.vx = direction * speed * (player.slow > 0 ? .57 : 1);
     if (direction) player.facing = direction;
     const radius = 9 + player.skills * 1.45;
     const height = 34 + player.skills * 3.1;
@@ -419,124 +433,344 @@
     return { previousFeet, radius, height };
   }
 
-  function patrol(dt, before) {
+  function hurtPlayer(cause, enemy) {
     const { player } = state;
-    for (const enemy of state.enemies) {
-      if (enemy.dead) {
-        enemy.age += dt;
-        continue;
-      }
-      const distance = player.x - enemy.x;
-      if (Math.abs(distance) < 225) enemy.engages = true;
-      if (enemy.engages) {
-        enemy.facing = Math.sign(distance) || enemy.facing;
-        enemy.x = clamp(enemy.x + enemy.facing * enemy.speed * dt, enemy.min, enemy.max);
-      }
-      if (Math.abs(player.x - enemy.x) > before.radius + 18) continue;
-      const top = floor - 42;
-      if (player.vy > 0 && before.previousFeet <= top + 5 && player.y >= top) {
-        enemy.dead = true;
-        player.y = top;
-        player.vy = -228;
-        player.grounded = false;
-        player.grace = 0;
-        burst(enemy.x, top + 12, ["#ffdc7f", "#ffd095", "#bd8da1"], 22, 1.12);
-      } else if (player.y > top + 3 && player.y - before.height < floor - 2) {
-        lose("courier", enemy);
-        return;
-      }
+    if (player.invincible) return;
+    player.hp -= 1;
+    formatHud();
+    if (player.hp === 0) {
+      lose(cause, enemy);
+      return;
+    }
+    player.invincible = 1.16;
+    player.vy = -164;
+    player.grounded = false;
+    player.grace = 0;
+    burst(player.x, player.y - 19, ["#f793a3", "#ffd2ac"], 15, .95);
+  }
+
+  function stomped(before, top) {
+    return state.player.vy > 0 && before.previousFeet <= top + 5 && state.player.y >= top;
+  }
+
+  function bounce(x, top, colors) {
+    const player = state.player;
+    player.y = top;
+    player.vy = -228;
+    player.grounded = false;
+    player.grace = 0;
+    burst(x, top + 9, colors, 20, 1);
+  }
+
+  function updateCourier(enemy, dt, before) {
+    const { player } = state;
+    const distance = player.x - enemy.x;
+    if (!enemy.engages && Math.abs(distance) < 184) {
+      enemy.engages = true;
+      enemy.alert = .68;
+    }
+    if (enemy.engages) {
+      enemy.facing = Math.sign(distance) || enemy.facing;
+      enemy.alert = Math.max(0, enemy.alert - dt);
+      if (!enemy.alert) enemy.x = clamp(enemy.x + enemy.facing * enemy.speed * dt, enemy.min, enemy.max);
+    }
+    if (Math.abs(player.x - enemy.x) > before.radius + 15) return;
+    const top = floor - 35;
+    if (stomped(before, top)) {
+      enemy.dead = true;
+      bounce(enemy.x, top, ["#ffdc7f", "#ffd095", "#bd8da1"]);
+    } else if (!player.invincible && player.y > top + 4 && player.y - before.height < floor - 2) {
+      lose("courier", enemy);
     }
   }
 
-  function updateWalk(dt) {
+  function splashOil(x) {
+    state.puddles.push({ x, age: 0 });
+    burst(x, floor - 2, ["#31263b", "#797089", "#ce9567"], 11, .65);
+  }
+
+  function updateOil(enemy, dt, before) {
     const { player } = state;
-    const before = movePlayer(dt, [10, level.width - 12], terrain);
-    if (player.y < floor + 1) pitCause = undefined;
-    else if (!pitCause) {
-      const pit = level.pits.find(({ from, to }) => player.x >= from && player.x <= to);
-      pitCause = pit?.cause;
+    if (Math.abs(player.x - enemy.origin) > 300) return;
+    enemy.phase += dt;
+    const beat = enemy.phase % 3.18;
+    const jump = clamp((beat - .66) / .86, 0, 1);
+    const direction = player.x < enemy.origin ? -1 : 1;
+    if (jump === 0) enemy.facing = direction;
+    enemy.x = enemy.origin + enemy.facing * jump * 43;
+    enemy.y = floor - 156 * jump * (1 - jump);
+    enemy.pose = beat < .38 ? 0 : beat < .66 ? 1 : beat < 1.55 ? 2 + Math.min(3, Math.floor(jump * 4)) : 0;
+    const top = enemy.y - 22;
+    if (Math.abs(player.x - enemy.x) > before.radius + 13) return;
+    if (stomped(before, top)) {
+      enemy.dead = true;
+      splashOil(enemy.x);
+      bounce(enemy.x, top, ["#3f304b", "#82738e", "#dcad79"]);
+    } else if (player.y > top + 4 && player.y - before.height < enemy.y - 2) {
+      hurtPlayer("oil", enemy);
     }
-    if (player.y > floor + 18) {
-      const nearest = player.x < (level.pits[0].to + level.pits[1].from) / 2 ? "ozon" : "wildberries";
-      lose(pitCause || nearest);
+  }
+
+  function updateGull(enemy, dt, before) {
+    const { player } = state;
+    if (Math.abs(player.x - enemy.origin) > 365) return;
+    const previous = enemy.phase % 4.42;
+    enemy.phase += dt;
+    const beat = enemy.phase % 4.42;
+    if (beat < .88) {
+      enemy.x = enemy.origin + Math.sin(enemy.phase * 4) * 55;
+      enemy.y = 90 + Math.sin(enemy.phase * 6) * 9;
+      enemy.pose = Math.floor(enemy.phase * 9) % 2;
+      enemy.facing = Math.cos(enemy.phase * 4) < 0 ? -1 : 1;
+    }
+    if (beat >= .88 && previous < .88) {
+      enemy.startX = enemy.x;
+      enemy.target = clamp(player.x, enemy.origin - 130, enemy.origin + 132);
+      enemy.facing = Math.sign(enemy.target - enemy.x) || -1;
+    }
+    if (beat >= .88 && beat < 1.66) {
+      enemy.y = 93;
+      enemy.pose = beat < 1.18 ? 2 : 3;
+    } else if (beat >= 1.66) {
+      const dive = clamp((beat - 1.66) / .49, 0, 1);
+      const recover = clamp((beat - 2.68) / .80, 0, 1);
+      enemy.x = (enemy.startX ?? enemy.origin) + (enemy.target - (enemy.startX ?? enemy.origin)) * dive;
+      enemy.y = 93 + 99 * dive ** 1.2 - recover * 105;
+      enemy.pose = beat < 2.02 ? 4 : beat < 2.24 ? 5 : beat < 2.42 ? 6 : beat < 2.68 ? 7 : Math.floor(beat * 9) % 2;
+    }
+    enemy.shadow = beat >= .88 && beat < 2.16;
+    enemy.warning = beat >= 1.18 && beat < 1.66;
+    if (beat < 1.70 || beat >= 2.68 || Math.abs(player.x - enemy.x) > before.radius + 12) return;
+    const top = enemy.y - 22;
+    if (stomped(before, top)) {
+      enemy.dead = true;
+      enemy.shadow = false;
+      bounce(enemy.x, top, ["#f4e3d3", "#bbbfcc", "#9ba7ce"]);
+    } else if (beat < 2.22 && player.y > top + 5 && player.y - before.height < enemy.y - 2) {
+      hurtPlayer("gull", enemy);
+    }
+  }
+
+  function updateOilBoss(dt, before) {
+    const { oilBoss: boss, player } = state;
+    if (!boss || boss.dead) return;
+    if (!boss.awake && Math.abs(player.x - boss.x) < 200) {
+      boss.awake = true;
+      message("Прыгай на нефтяного монстра, когда он опустится", 3.2);
+    }
+    if (!boss.awake) return;
+    const previous = boss.phase;
+    boss.phase = (boss.phase + dt) % 4.48;
+    boss.hit = Math.max(0, boss.hit - dt);
+    const phase = boss.phase;
+    boss.vulnerable = phase >= 1.80 && phase < 3.38;
+    boss.pose = boss.hit ? 6 : phase < .47 ? 0 : phase < .83 ? 1 : phase < 1.43 ? 2 : phase < 1.72 ? 3 : boss.vulnerable ? 4 : 0;
+    if (previous < 1.44 && phase >= 1.44) {
+      state.oilDrops.push({ x: boss.x - 26, y: floor - 39, vx: -110, vy: -43 });
+    }
+    const top = floor - (boss.vulnerable ? 34 : boss.pose === 2 ? 68 : 48);
+    if (Math.abs(player.x - boss.x) > before.radius + 33) return;
+    if (boss.vulnerable && !boss.hit && stomped(before, top)) {
+      boss.hp -= 1;
+      boss.hit = .42;
+      bounce(boss.x, top, ["#392938", "#80718e", "#e0ad74"]);
+      if (boss.hp === 0) {
+        boss.dead = true;
+        boss.pose = 7;
+        message("Путь к Рощино открыт", 2.3);
+      }
+    } else if (player.y > top + 9 && player.y - before.height < floor - 9) {
+      hurtPlayer("oil");
+    }
+  }
+
+  function updateOilDrops(dt) {
+    for (const drop of state.oilDrops) {
+      drop.x += drop.vx * dt;
+      drop.y += drop.vy * dt;
+      drop.vy += 166 * dt;
+      if (drop.y >= floor) splashOil(drop.x);
+    }
+    state.oilDrops = state.oilDrops.filter(drop => drop.y < floor);
+    const { player } = state;
+    for (const puddle of state.puddles) {
+      puddle.age += dt;
+      if (player.grounded && player.y >= floor - 3 && Math.abs(player.x - puddle.x) < 29) player.slow = .78;
+    }
+    state.puddles = state.puddles.filter(item => item.age < 3.8);
+  }
+
+  function bridgeTerrain(level) {
+    if (!level.bridge) return level.terrain;
+    const cycle = state.age % 8.6;
+    const progress = clamp(Math.min((cycle - 3.15) / 1.12, (7.72 - cycle) / 1.10), 0, 1);
+    state.bridge.angle = .91 * progress * progress * (3 - 2 * progress);
+    state.bridge.signal = cycle >= 2.30 && cycle < 7.72;
+    return state.bridge.angle < .07 ? [...level.terrain, level.bridge.roadway] : level.terrain;
+  }
+
+  function updateWalk(dt) {
+    const { player, level, levelIndex } = state;
+    const blockedByOil = state.oilBoss && !state.oilBoss.dead;
+    const maximum = blockedByOil ? state.oilBoss.stop : level.door - 10;
+    const before = movePlayer(dt, [10, maximum], bridgeTerrain(level));
+    if (player.y < floor + 1) currentPit = null;
+    else if (!currentPit) currentPit = level.pits.find(({ from, to }) => player.x >= from && player.x <= to);
+    if (player.y > floor + 28) {
+      currentPit ||= level.pits.reduce((nearest, pit) =>
+        Math.abs((pit.from + pit.to) / 2 - player.x) < Math.abs((nearest.from + nearest.to) / 2 - player.x) ? pit : nearest);
+      lose(currentPit.cause);
       return;
     }
-    patrol(dt, before);
+
+    for (const enemy of state.enemies) {
+      if (enemy.dead) enemy.age += dt;
+      else if (enemy.kind === "courier") updateCourier(enemy, dt, before);
+      else if (enemy.kind === "oil") updateOil(enemy, dt, before);
+      else updateGull(enemy, dt, before);
+      if (state.mode !== "level") return;
+    }
+    updateOilBoss(dt, before);
     if (state.mode !== "level") return;
+    updateOilDrops(dt);
+
     for (const item of state.skills) {
-      if (item.claimed || Math.abs(player.x - item.x) > 22 || player.y < item.y - 14 || player.y - before.height > item.y + 13) continue;
+      if (item.claimed || Math.abs(player.x - item.x) > 25 || player.y < item.y - 14 || player.y - before.height > item.y + 13) continue;
       item.claimed = true;
-      player.skills += 1;
+      state.collected.add(item.id);
+      player.skills = state.collected.size;
       formatHud();
       burst(item.x, item.y, ["#fff5d5", "#ffd083", "#e6a1a0", "#a6d9cd"], 26, 1.13);
-      message(player.skills === 3 ? "Все HARD SKILL собраны. Замок открыт." : `HARD SKILL ${player.skills} / 3`, 1.55);
+      message(player.skills === maxSkills ? "Все HARD SKILL собраны. Замок открыт." : `HARD SKILL ${player.skills} / ${maxSkills}`, 1.55);
+    }
+    if (player.grounded) {
+      const checkpoint = level.checkpoints.findLast(item => item.x <= player.x && item.x > state.checkpoint.x &&
+        (!item.requires || state.collected.has(item.requires)));
+      if (checkpoint) {
+        state.checkpoint = { index: levelIndex, x: checkpoint.x };
+        player.hp = 3;
+        formatHud();
+        message("Контрольная точка", 1.45);
+      }
     }
     const target = clamp(player.x - 212 + player.facing * 12, 0, level.width - canvas.width);
     state.camera += (target - state.camera) * (1 - Math.exp(-7.6 * dt));
-    const district = player.x > 1680 ? "Замок hh.ru" : player.x > 1253 ? "Исаакиевская площадь" : player.x > 580 ? "Канал Грибоедова" : "Дворцовая набережная";
-    updateLocation(district);
-    if (player.x < level.door - 14) return;
-    if (player.skills < state.skills.length) {
-      player.x = level.door - 14;
-      if (player.vx > 0 && callout.hidden) message(`У входа нужны все HARD SKILL. Сейчас ${player.skills} / ${state.skills.length}.`);
+    updateLocation(level.stages.findLast(place => place.from <= player.x).place);
+    if (player.x < level.door - 13 || player.y < floor - 15) return;
+    const need = levelIndex === 0 ? 1 : maxSkills;
+    if (state.collected.size < need) {
+      if (player.vx > 0 && callout.hidden) message(levelIndex === 0 ? "Для посадки нужен HARD SKILL" : `У входа нужны все HARD SKILL. Сейчас ${player.skills} / ${need}.`);
       return;
     }
-    if (player.y >= floor - 14) enterCastle();
+    if (levelIndex === 0) setScene("board");
+    else enterCastle();
+  }
+
+  const bossPatterns = {
+    wave: { strikes: [.94], recovery: 1.03, duration: 3.28 },
+    double: { strikes: [.89, 1.83], recovery: 1.96, duration: 4.32 },
+    lamp: { strikes: [], lampAt: 1.55, recovery: 1.65, duration: 3.95 },
+    cross: { strikes: [2.28], lampAt: 1.40, recovery: 2.42, duration: 4.36 }
+  };
+
+  function attackBoss() {
+    const { boss, player, age } = state;
+    if (!boss.attack && age >= boss.nextAttack) {
+      const kind = boss.hp > 4 ? "wave" : boss.hp > 2 ? (boss.patterns % 2 ? "lamp" : "double") : "cross";
+      boss.patterns += 1;
+      boss.attack = { kind, at: age, x: clamp(player.x + player.vx * .10, 48, 432), from: boss.x, strike: 0, impact: false };
+    }
+    const attack = boss.attack;
+    if (!attack) return;
+    const pattern = bossPatterns[attack.kind];
+    const elapsed = age - attack.at;
+    boss.open = elapsed >= pattern.recovery;
+    boss.facing = player.x < boss.x ? -1 : 1;
+    if (attack.kind === "cross") {
+      const progress = clamp(elapsed / .68, 0, 1);
+      const destination = attack.from > 240 ? 120 : 357;
+      boss.x = attack.from + (destination - attack.from) * progress;
+      boss.air = 215 * progress * (1 - progress);
+      if (elapsed < .70) attack.x = clamp(player.x + player.vx * .085, 48, 432);
+    }
+    const strike = pattern.strikes[attack.strike];
+    boss.warning = strike !== undefined && strike - elapsed < .73;
+    if (strike !== undefined && elapsed >= strike) {
+      attack.strike += 1;
+      boss.lastStrike = attack.strike;
+      boss.slam = .36;
+      boss.shake = .24;
+      boss.warning = false;
+      const x = boss.x + 37 * boss.facing;
+      state.waves.push({ x, y: arenaFloor, direction: boss.facing, speed: attack.kind === "cross" ? 193 : 165 });
+      burst(x, arenaFloor - 3, ["#ffb48e", "#dc8493", "#ce9296"], 20, .92);
+    }
+    if (pattern.lampAt) {
+      attack.lampAt = pattern.lampAt;
+      if (!attack.impact && elapsed >= pattern.lampAt) {
+        attack.impact = true;
+        boss.shake = .16;
+        burst(attack.x, arenaFloor - 5, ["#fff0c1", "#b0a7c7", "#ef916e"], 17, .87);
+        if (Math.abs(player.x - attack.x) < 32) hurtPlayer("hr");
+      }
+    }
+    if (elapsed >= pattern.duration) {
+      boss.attack = null;
+      boss.nextAttack = age + .22;
+      boss.open = false;
+    }
   }
 
   function updateFight(dt) {
     const { player, boss } = state;
-    movePlayer(dt, [23, boss.x - 52], arenaTerrain);
+    const previousX = player.x;
+    movePlayer(dt, [23, canvas.width - 23], arenaTerrain);
     boss.hit = Math.max(0, boss.hit - dt);
     boss.slam = Math.max(0, boss.slam - dt);
     boss.shake = Math.max(0, boss.shake - dt);
+    attackBoss();
+    if (state.mode !== "fight") return;
+    if (boss.air < 12 && Math.abs(player.x - boss.x) < 43) {
+      const side = Math.sign(previousX - boss.x) || -1;
+      player.x = boss.x + side * 43;
+    }
     if (shotRequested) {
       shotRequested = false;
-      player.facing = 1;
       player.shotAt = state.time;
-      state.shots.push({ x: player.x + 19, y: player.y - 29, direction: 1 });
-      burst(player.x + 20, player.y - 29, ["#fff2c3", "#c2f0db", "#a382aa"], 7, .54);
+      const x = player.x + 19 * player.facing;
+      const y = player.y - 29;
+      state.shots.push({ x, y, direction: player.facing });
+      burst(x, y, ["#fff2c3", "#c2f0db", "#a382aa"], 7, .54);
     }
     for (const shot of state.shots) {
-      shot.x += 410 * dt;
-      if (shot.x < boss.x - 33) continue;
+      const from = shot.x;
+      shot.x += shot.direction * 410 * dt;
+      const contact = boss.x - shot.direction * 34;
+      if ((contact - from) * shot.direction < -20 || (shot.x - contact) * shot.direction < 0 || shot.y < 86 - boss.air || shot.y > arenaFloor - boss.air) continue;
       shot.spent = true;
+      if (!boss.open) {
+        burst(contact, shot.y, ["#c6afc0", "#785b7e"], 10, .45);
+        if (callout.hidden) message("Выстрели, когда HR опустит руки", 1.28);
+        continue;
+      }
       boss.hp -= 1;
       boss.hit = .42;
       boss.shake = .19;
-      burst(shot.x, shot.y, ["#f0eef2", "#b3dfcf", "#f6c68f", "#e697a4"], 24, 1.06);
+      burst(contact, shot.y, ["#f0eef2", "#b3dfcf", "#f6c68f", "#e697a4"], 24, 1.06);
       if (boss.hp === 0) {
         finishBoss();
         return;
       }
     }
-    state.shots = state.shots.filter(shot => !shot.spent && shot.x < canvas.width + 20);
-    boss.warning = state.age > state.nextSlam - .96;
-    if (state.age >= state.nextSlam) {
-      state.nextSlam += 3.35;
-      boss.warning = false;
-      boss.slam = .40;
-      boss.shake = .30;
-      state.waves.push({ x: boss.x - 40, y: arenaFloor, direction: -1 });
-      burst(boss.x - 36, arenaFloor - 3, ["#ffb48e", "#dc8493", "#ce9296"], 21, .94);
-    }
+    state.shots = state.shots.filter(shot => !shot.spent && shot.x > -20 && shot.x < canvas.width + 20);
     for (const wave of state.waves) {
-      wave.x += wave.direction * 176 * dt;
-      if (wave.spent || player.invincible || Math.abs(player.x - wave.x) > 19 || player.y < arenaFloor - 24) continue;
+      wave.x += wave.direction * wave.speed * dt;
+      if (wave.spent || player.invincible || Math.abs(player.x - wave.x) > 17 || player.y < arenaFloor - 23) continue;
       wave.spent = true;
-      player.hp -= 1;
-      formatHud();
-      if (player.hp === 0) {
-        lose("hr");
-        return;
-      }
-      player.invincible = 1.18;
-      player.vy = -164;
-      player.grounded = false;
-      player.grace = 0;
-      burst(player.x, player.y - 19, ["#f793a3", "#ffd2ac"], 15, .95);
+      hurtPlayer("hr");
+      if (state.mode !== "fight") return;
     }
-    state.waves = state.waves.filter(wave => wave.x > -43);
+    state.waves = state.waves.filter(wave => !wave.spent && wave.x > -45 && wave.x < canvas.width + 45);
   }
 
   function update(dt) {
@@ -549,8 +783,23 @@
     }
     tickEffects(dt);
     switch (state.mode) {
+      case "wake":
+        if (state.age >= timing.wake) setScene("morning");
+        break;
+      case "dress":
+        if (state.age >= timing.dress) setScene("exit-home");
+        break;
+      case "exit-home":
+        if (state.age >= timing.exitHome) startLevel(0);
+        break;
       case "level":
         updateWalk(dt);
+        break;
+      case "board":
+        if (state.age >= timing.fadeOut) setScene("flight");
+        break;
+      case "flight":
+        if (state.age >= timing.flight) startLevel(1);
         break;
       case "fight":
         updateFight(dt);
@@ -568,6 +817,7 @@
         if (progress === 1 && state.age >= timing.arrivalWalk + timing.arrivalHold) setScene("intro");
         break;
       }
+      case "morning":
       case "intro":
       case "outro":
         updateDialogueText();
@@ -590,7 +840,7 @@
         const progress = Math.min(state.age / timing.deskWalk, 1);
         player.x = state.deskStart + (411 - state.deskStart) * progress;
         player.vx = progress < 1 ? speed : 0;
-        player.facing = 1;
+        player.facing = Math.sign(411 - state.deskStart) || 1;
         if (state.age >= timing.deskWalk + timing.deskHold + timing.deskLight) setScene("win-reveal");
         break;
       }
@@ -624,7 +874,7 @@
     const active = !game.hidden && visible && !document.hidden;
     if (active && frame === null) {
       if (!art) {
-        art = window.createMontanaArt(context, level, timing);
+        art = window.createMontanaArt(context, timing);
         art.ready.then(loaded => {
           start.disabled = !loaded;
           assetStatus.hidden = loaded;
@@ -646,7 +896,7 @@
   }
 
   start.addEventListener("click", startRun);
-  restart.addEventListener("click", startRun);
+  restart.addEventListener("click", retry);
   next.addEventListener("pointerdown", ({ pointerType }) => { dialoguePointer = pointerType; });
   next.addEventListener("click", event => {
     const pointer = event.pointerType || dialoguePointer || "mouse";
