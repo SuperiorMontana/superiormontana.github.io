@@ -230,6 +230,26 @@ reducedMotion.addEventListener("change", syncMotion);
 desktop.addEventListener("change", syncMonitor);
 
 const marquee = document.querySelector(".marquee");
+const glassTicker = marquee.querySelector(".marquee-straight").cloneNode(true);
+glassTicker.className = "marquee-glass";
+marquee.append(glassTicker);
+
+const tickerFilter = document.querySelector("#marquee-refraction");
+const tickerMap = tickerFilter.querySelector("feImage");
+const tickerBend = tickerFilter.querySelector("feDisplacementMap");
+const tickerFacets = new Image();
+tickerFacets.src = tickerMap.getAttribute("href");
+tickerFacets.decode().then(() => {
+  new ResizeObserver(() => {
+    const { width, height } = glassTicker.getBoundingClientRect();
+    if (!width || !height) return;
+    tickerMap.setAttribute("width", width);
+    tickerMap.setAttribute("height", height);
+    tickerBend.setAttribute("scale", height * 180 / 160);
+    marquee.dataset.refraction = "";
+  }).observe(glassTicker, { box: "border-box" });
+}).catch(() => { /* Keep the straight ticker if the refraction texture does not load. */ });
+
 new IntersectionObserver(([entry]) => {
   marquee.toggleAttribute("data-ticker-visible", entry.isIntersecting);
 }).observe(marquee);

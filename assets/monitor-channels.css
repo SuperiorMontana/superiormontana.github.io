@@ -310,11 +310,24 @@
 
 @media (max-width: 630px) {
   .film-program { grid-template-rows: clamp(25px, 6cqw, 36px) minmax(0, 1fr); }
-  .film-shelf, .film-synopsis { display: none; }
-  .film-showcase { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
-  .film-content { padding-inline-start: 10px; }
+  .film-shelf { display: none; }
+  .film-showcase {
+    grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .film-content {
+    align-self: stretch;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 5px 0 5px 10px;
+  }
+  .film-result { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .film-question, .film-name { font-size: clamp(1rem, 4.7cqw, 1.8rem); }
-  .film-description { margin-block-start: .55em; }
+  .film-info, .film-description { margin-block-start: .4em; }
+  .film-synopsis { font-size: clamp(.67rem, 2.4cqw, .88rem); line-height: 1.25; }
+  .film-actions { flex: none; margin-block-start: 6px; }
   .film-actions .film-draw { font-size: clamp(.68rem, 2.5cqw, .88rem); }
 }
 

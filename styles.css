@@ -376,6 +376,8 @@ a { color: inherit; }
   --letter-width: calc(535 * var(--u));
   --letter-height: calc(92 * var(--u));
   --ticker-padding: calc(25.35 * var(--u));
+  --glass-left: calc(2390 * var(--u));
+  --glass-right: calc(2920 * var(--u));
   position: absolute;
   inset-inline: 0;
   inset-block-start: calc(1460.16 * var(--u));
@@ -390,13 +392,30 @@ a { color: inherit; }
 
 .marquee:focus-visible { outline: 1px solid currentColor; outline-offset: -2px; }
 
-.marquee-straight {
+.marquee-straight, .marquee-glass {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: flex-start;
   padding-top: var(--ticker-padding);
   overflow: hidden;
+}
+
+.marquee-glass {
+  inset-inline: var(--glass-left) calc(100% - var(--glass-right));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.marquee-glass .marquee-track { margin-inline-start: calc(-1 * var(--glass-left)); }
+
+[data-refraction] .marquee-straight {
+  clip-path: polygon(0 0, var(--glass-left) 0, var(--glass-left) 100%, var(--glass-right) 100%, var(--glass-right) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+[data-refraction] .marquee-glass {
+  visibility: visible;
+  filter: url(#marquee-refraction);
 }
 
 .marquee-track {
@@ -539,7 +558,16 @@ a { color: inherit; }
     margin-bottom: 36px;
   }
 
-  .marquee-straight { align-items: center; }
+  .marquee-straight, .marquee-glass { align-items: center; }
+
+  .marquee[data-refraction]::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(100% - var(--glass-right)) 0 var(--glass-left);
+    background: linear-gradient(153deg, #c0d0e739, #a4b8cd0e 53%, #b8cadb29);
+    mask: url("assets/ticker-glass-facets.png") 0 0 / 100% 100% no-repeat;
+    pointer-events: none;
+  }
 
   .marquee {
     --period: clamp(144px, 30vw, 210px);
