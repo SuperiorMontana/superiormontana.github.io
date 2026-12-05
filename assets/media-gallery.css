@@ -335,7 +335,6 @@
 .photo-card {
   break-inside: avoid;
   display: grid;
-  gap: 0;
   width: 100%;
   padding: clamp(2px, .36cqw, 6px);
   margin-bottom: clamp(7px, 1.15cqw, 20px);
@@ -352,25 +351,16 @@
   padding: 0;
   border: 0;
   background: none;
-  text-align: start;
-  color: #392e2d;
   cursor: zoom-in;
   touch-action: manipulation;
 }
 .photo-tile img { width: 100%; height: auto; background: #e1dbd6; }
-.photo-tile span { display: block; padding: .36em .25em; font-family: Georgia, serif; font-size: .85em; overflow-wrap: anywhere; }
-.photo-tile:hover span { color: #932a39; }
 .photo-card footer {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 3px;
+  justify-content: flex-end;
   border-top: 1px solid #eadfd9;
   padding: .28em .18em 0;
   font-size: .75em;
-  color: #64534c;
-  overflow-wrap: anywhere;
 }
 .photo-save { min-height: 24px; padding: 2px .4em; }
 .archive-empty { margin: .5em 0; color: #66544a; }
@@ -405,7 +395,7 @@ html:has(.media-viewer[open]) { overflow: hidden; }
   background: #161616;
 }
 .viewer-toolbar h2 { margin: 0; text-align: center; font-size: clamp(.83rem, 1.8vw, 1.4rem); line-height: 1.2; }
-.viewer-counter { color: #bfb9af; font: clamp(.7rem, 1.2vw, .95rem)/1.2 ui-monospace, monospace; white-space: nowrap; }
+.viewer-counter { grid-column: 3; color: #bfb9af; font: clamp(.7rem, 1.2vw, .95rem)/1.2 ui-monospace, monospace; white-space: nowrap; }
 .viewer-close, .viewer-arrow {
   border: 1px solid #f1e8d734;
   background: #211f1ddf;
@@ -465,5 +455,4 @@ html:has(.media-viewer[open]) { overflow: hidden; }
   .watch-stats { gap: 4px; }
   .watch-stats > p { font-size: .84em; }
   .photo-feed { columns: 2 105px; }
-  .photo-tile span { font-size: .72rem; }
 }

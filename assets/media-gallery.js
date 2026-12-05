@@ -94,27 +94,22 @@
   }
 
   function makePhotoTile(photo, index, items) {
-    const caption = photo.caption || photo.alt || photo.name;
     const card = document.createElement("article");
     card.className = "photo-card";
-    const button = makeButton("photo-tile", `Фото ${index + 1} — ${caption}`, origin => open("photo", items, index, origin));
+    const button = makeButton("photo-tile", `Фото ${index + 1} — ${photo.alt}`, origin => open("photo", items, index, origin));
     const thumbnail = new Image(photo.width, photo.height);
     thumbnail.src = assets(photo.thumb);
     thumbnail.alt = "";
     thumbnail.decoding = "async";
-    const description = document.createElement("span");
-    description.textContent = caption;
-    button.append(thumbnail, description);
+    button.append(thumbnail);
     const footer = document.createElement("footer");
-    const name = document.createElement("span");
-    name.textContent = photo.name;
     const save = document.createElement("button");
     save.type = "button";
     save.className = "photo-save";
     const updateSave = () => {
       const pinned = savedPhotos.has(photo.image);
       save.textContent = pinned ? "Сохранено" : "Сохранить";
-      save.setAttribute("aria-label", `${pinned ? "Убрать из сохранённых" : "Сохранить фото"} — ${caption}`);
+      save.setAttribute("aria-label", `${pinned ? "Убрать из сохранённых" : "Сохранить фото"} — ${photo.alt}`);
       save.setAttribute("aria-pressed", String(pinned));
     };
     updateSave();
@@ -128,7 +123,7 @@
         boardButtons.find(control => control.dataset.photoBoard === "saved").focus({preventScroll: true});
       } else updateSave();
     });
-    footer.append(name, save);
+    footer.append(save);
     card.append(button, footer);
     return card;
   }
@@ -232,7 +227,7 @@
     }
     if (request !== revision) return;
     image.src = next.src;
-    image.alt = photo.alt || photo.name;
+    image.alt = photo.alt;
     image.hidden = false;
     showMessage("");
     if (!reducedMotion.matches) {
@@ -251,12 +246,12 @@
     const request = ++revision;
     active.index = (index + active.items.length) % active.items.length;
     const item = active.items[active.index];
-    title.textContent = item.caption || item.alt || item.name;
     counter.value = `${active.index + 1} / ${active.items.length}`;
     showMessage("");
     if (active.mode === "photo") {
       displayPhoto(item, request);
     } else {
+      title.textContent = item.name;
       selectVideo(active.index);
       clearVideo();
       player.poster = assets(item.poster);
@@ -277,7 +272,8 @@
     image.hidden = true;
     player.hidden = mode !== "video";
     arrows.forEach(button => { button.disabled = items.length < 2; });
-    title.textContent = items[index].caption || items[index].alt || items[index].name;
+    title.classList.toggle("sr-only", mode === "photo");
+    title.textContent = mode === "photo" ? "Просмотр фотографий" : items[index].name;
     viewer.showModal();
     show(index);
     signalViewer();
